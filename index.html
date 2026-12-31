@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>2027 · For Gerardo — From Susan</title>
+
+  <!--
+    ==========================================================================
+    MIDNIGHT IN GOLD — NEW YEAR 2027 EDITION (Susan → Gerardo)
+    ==========================================================================
+    • Semua animasi kembang api, fisika sumbu, & efek suara (Web Audio API)
+      berjalan 100% mandiri di dalam satu file tanpa aset eksternal wajib.
+    • Jika ingin menambah lagu latar (opsional: You Are My Destiny — Paul Anka),
+      cukup letakkan file `lagu.mp3` di folder yang sama dengan `index.html`.
+    • Teks surat, pesan sinyal, dan kartu refleksi mudah disesuaikan langsung
+      pada bagian HTML & konstanta `CONFIG` di dalam tag <script>.
+    ==========================================================================
+  -->
+
+  <!-- Tipografi Editorial Modern: Syne (Display), Manrope (Body), & Space Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Space+Mono:wght@400;700&family=Syne:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#03050B',
+            midnight: '#070B16',
+            velvet: '#0D1323',
+            champagne: '#F2D794',
+            'gold-deep': '#C9A255',
+            'rose-gold': '#E7B7A8',
+            ivory: '#F7F3EA',
+            starlight: '#B9C7DA',
+            muted: '#8493A8'
+          },
+          fontFamily: {
+            display: ['"Syne"', 'system-ui', 'sans-serif'],
+            sans: ['"Manrope"', 'system-ui', 'sans-serif'],
+            mono: ['"Space Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Dasar warna langit malam beludru */
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #03050B;
+      color: #F7F3EA;
+      font-family: 'Manrope', system-ui, sans-serif;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+      background-color: rgba(242, 215, 148, 0.3);
+      color: #F7F3EA;
+    }
+
+    /* Hilangkan jeda tap 300ms di perangkat sentuh */
+    button,
+    a {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Pastikan korek api bebas digeser di layar sentuh tanpa memicu scroll */
+    #match-handle {
+      touch-action: none;
+      transform: translate(-50%, -18%);
+      transition: opacity 0.45s ease;
+    }
+
+    /* Tekstur film grain halus agar langit malam terasa sinematik */
+    .grain-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0.032;
+      mix-blend-mode: screen;
+    }
+
+    /* Wrapper kanvas untuk micro-shake saat dentuman kembang api besar */
+    #canvas-wrapper {
+      will-change: transform;
+    }
+
+    /* Vignette bawah di section Hero supaya teks poster tetap kontras tajam */
+    .hero-bottom-vignette {
+      background: linear-gradient(
+        180deg,
+        rgba(3, 5, 11, 0) 0%,
+        rgba(3, 5, 11, 0.05) 45%,
+        rgba(3, 5, 11, 0.62) 78%,
+        rgba(3, 5, 11, 0.88) 100%
+      );
+    }
+
+    /* Panel kaca gelap modern (editorial cinema cards) */
+    .cinema-panel {
+      background: linear-gradient(
+        145deg,
+        rgba(13, 19, 35, 0.72) 0%,
+        rgba(7, 11, 22, 0.82) 100%
+      );
+      border: 1px solid rgba(247, 243, 234, 0.11);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Stage pembuka sumbu kembang api */
+    .fuse-stage {
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.9s;
+      background:
+        radial-gradient(ellipse 70% 45% at 50% 62%, rgba(242, 215, 148, 0.075) 0%, rgba(3, 5, 11, 0) 72%),
+        linear-gradient(180deg, rgba(3, 5, 11, 0.66) 0%, rgba(7, 11, 22, 0.56) 55%, rgba(3, 5, 11, 0.88) 100%);
+    }
+
+    .fuse-stage.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Animasi api kecil pada korek api */
+    @keyframes matchFlicker {
+      0%, 100% {
+        transform: scale(1) rotate(-3deg);
+        opacity: 0.95;
+      }
+      30% {
+        transform: scale(1.09, 0.95) rotate(2deg);
+        opacity: 1;
+      }
+      60% {
+        transform: scale(0.94, 1.08) rotate(-2deg);
+        opacity: 0.88;
+      }
+      85% {
+        transform: scale(1.04) rotate(3deg);
+        opacity: 0.98;
+      }
+    }
+
+    .match-flame {
+      transform-origin: center bottom;
+      animation: matchFlicker 0.9s ease-in-out infinite;
+    }
+
+    /* Overlay countdown 3 · 2 · 1 · 2027 */
+    .countdown-overlay {
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.65s;
+    }
+
+    .countdown-overlay.is-visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @keyframes countPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.76);
+        filter: blur(8px);
+      }
+      35% {
+        opacity: 1;
+        transform: scale(1.02);
+        filter: blur(0px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0px);
+      }
+    }
+
+    .count-pop {
+      animation: countPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Floating bottom dock active state */
+    .dock-link {
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    .dock-link.is-active {
+      background-color: #F2D794;
+      color: #03050B;
+      font-weight: 700;
+    }
+
+    /* Horizontal filmstrip snap scrolling di HP & tablet */
+    .filmstrip-track {
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .filmstrip-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (min-width: 1280px) {
+      .filmstrip-track {
+        scroll-snap-type: none;
+      }
+    }
+
+    /* Bento star signal buttons */
+    .star-node {
+      transition: border-color 0.3s ease, background-color 0.3s ease, transform 0.25s ease;
+    }
+
+    .star-node:hover {
+      border-color: rgba(242, 215, 148, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .star-node.is-active {
+      border-color: rgba(242, 215, 148, 0.85);
+      background: linear-gradient(
+        145deg,
+        rgba(242, 215, 148, 0.14) 0%,
+        rgba(13, 19, 35, 0.86) 100%
+      );
+      box-shadow: 0 0 28px -12px rgba(242, 215, 148, 0.45);
+    }
+
+    /* Shutter horizontal pembuka surat */
+    .dispatch-shutter {
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.65s ease,
+                  visibility 0.85s;
+    }
+
+    .dispatch-shutter.is-opened {
+      transform: translateX(106%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .dispatch-content {
+      transition: filter 0.85s ease, opacity 0.85s ease;
+    }
+
+    .dispatch-content.is-locked {
+      filter: blur(8px);
+      opacity: 0.22;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .dispatch-content.is-open {
+      filter: blur(0px);
+      opacity: 1;
+    }
+
+    /* Chip pemilih warna / jenis kembang api pada boarding pass */
+    .wish-style-chip {
+      background-color: rgba(7, 11, 22, 0.65);
+      transition: border-color 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .wish-style-chip:hover {
+      border-color: rgba(242, 215, 148, 0.4);
+      color: #F7F3EA;
+    }
+
+    .wish-style-chip.is-selected {
+      border-color: #F2D794;
+      background-color: rgba(242, 215, 148, 0.14);
+      color: #F7F3EA;
+    }
+
+    /* Animasi teks harapan melayang naik ke langit */
+    @keyframes wishFloatUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 16px) scale(0.96);
+        filter: blur(0px);
+      }
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -18px) scale(1);
+        filter: blur(0px);
+      }
+      72% {
+        opacity: 0.88;
+        transform: translate(-50%, -120px) scale(1.03);
+        filter: blur(0.4px);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -220px) scale(1.07);
+        filter: blur(4px);
+      }
+    }
+
+    .wish-floater {
+      animation: wishFloatUp 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animasi reveal scroll yang halus */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 110ms; }
+    .reveal-delay-2 { transition-delay: 220ms; }
+
+    /* Penyesuaian ringkas untuk HP mode landscape (tinggi layar pendek) */
+    @media (max-height: 520px) {
+      #fuse-header {
+        padding-top: 0.85rem;
+        padding-bottom: 0.4rem;
+      }
+      #fuse-footer {
+        padding-top: 0.4rem;
+        padding-bottom: 0.9rem;
+        gap: 0.5rem;
+      }
+      #hero {
+        padding-top: 4.5rem;
+        padding-bottom: 4.75rem;
+      }
+    }
+
+    /* Aksesibilitas: kurangi animasi bila perangkat meminta reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+      .match-flame {
+        animation: none;
+      }
+    }
+
+    /* Scrollbar tipis & rapi */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #03050B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(242, 215, 148, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="overflow-hidden bg-obsidian text-ivory antialiased">
+
+  <!-- Musik latar opsional (You Are My Destiny — Paul Anka): letakkan lagu.mp3 satu folder dengan index.html -->
+  <audio id="bg-music" src="lagu.mp3" data-track="You Are My Destiny — Paul Anka" preload="auto" loop></audio>
+
+  <!-- Lapisan grain film halus via SVG filter (tanpa base64) -->
+  <svg class="grain-layer" aria-hidden="true">
+    <filter id="cinema-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#cinema-grain)" />
+  </svg>
+
+  <!-- Notifikasi toast lembut (pengganti alert()) -->
+  <div
+    id="soft-toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-24 sm:bottom-20 left-1/2 -translate-x-1/2 z-[120] max-w-[90vw] px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg bg-midnight/95 backdrop-blur-md border border-champagne/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] font-mono text-[10px] sm:text-[11px] tracking-[0.08em] text-ivory/95 text-center opacity-0 translate-y-4 pointer-events-none transition-all duration-400"
+  ></div>
+
+  <!-- ======================================================================
+       KANVAS LANGIT MALAM & KEMBANG API REALISTIS (Latar Utama Penuh)
+       ====================================================================== -->
+  <div id="canvas-wrapper" class="fixed inset-0 z-0 overflow-hidden bg-obsidian">
+    <canvas id="sky-canvas" class="block w-full h-full"></canvas>
+  </div>
+
+  <!-- ======================================================================
+       ACT I: PEMBUKA SUMBU KEMBANG API INTERAKTIF
+       ====================================================================== -->
+  <section
+    id="fuse-stage"
+    aria-label="Nyalakan sumbu kembang api 2027"
+    class="fuse-stage fixed inset-0 z-40 flex flex-col justify-between overflow-hidden select-none"
+  >
+    <!-- Kanvas sumbu tali berpilin, tabung mortar 2027, dan percikan bara -->
+    <canvas id="fuse-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
+
+    <!-- Header Poster Asimetris (Atas) -->
+    <header
+      id="fuse-header"
+      class="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-10 md:px-14 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:pt-12 pb-3 flex items-start justify-between gap-4 transition-opacity duration-500"
+    >
+      <div class="text-left">
+        <div class="inline-flex items-center gap-2 font-mono text-[9.5px] sm:text-[11px] uppercase tracking-[0.18em] text-champagne mb-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-champagne shadow-[0_0_8px_#F2D794]"></span>
+          <span>23:59:57 WIB</span>
+        </div>
+        <h1 class="font-display font-extrabold uppercase text-[clamp(1.65rem,7vw,3.8rem)] leading-[0.92] tracking-[-0.03em] text-ivory">
+          For<br />
+          <span class="text-champagne">Gerardo</span>
+        </h1>
+        <p class="mt-2 font-mono text-[9.5px] sm:text-[11px] uppercase tracking-[0.2em] text-starlight/80">
+          From Susan · New Year Edition
+        </p>
+      </div>
+
+      <div class="text-right shrink-0">
+        <p class="font-mono text-[9.5px] sm:text-[11px] uppercase tracking-[0.2em] text-muted">
+          Next Chapter
+        </p>
+        <p class="font-display font-extrabold text-[clamp(2rem,8.5vw,4.5rem)] leading-[0.88] tracking-[-0.04em] text-ivory/90 mt-1">
+          20<span class="text-champagne">27</span>
+        </p>
+      </div>
+    </header>
+
+    <!-- Korek Api Interaktif (Bisa Di-drag ke Ujung Sumbu) -->
+    <button
+      id="match-handle"
+      type="button"
+      aria-label="Geser api korek ke ujung sumbu untuk menyalakan kembang api"
+      class="absolute z-30 p-3 cursor-grab active:cursor-grabbing focus:outline-none select-none"
+      style="left: 25%; top: 58%;"
+    >
+      <span class="relative flex flex-col items-center">
+        <!-- Aura cahaya hangat api korek -->
+        <span
+          class="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 w-14 h-14 rounded-full bg-amber-300/35 blur-xl"
+          aria-hidden="true"
+        ></span>
+        <!-- Api korek berkedip -->
+        <span
+          class="match-flame relative w-4 h-7 rounded-[50%_50%_50%_50%_/_66%_66%_34%_34%] bg-gradient-to-t from-orange-500 via-amber-300 to-white shadow-[0_0_18px_rgba(255,205,112,0.95)]"
+          aria-hidden="true"
+        ></span>
+        <!-- Kepala fosfor korek api -->
+        <span class="w-2.5 h-3.5 -mt-1 rounded-full bg-gradient-to-b from-[#6B1D14] to-[#2B0C08] shadow-sm" aria-hidden="true"></span>
+        <!-- Batang kayu korek miring sedikit -->
+        <span class="w-1.5 h-12 -mt-0.5 rounded-b-sm bg-gradient-to-r from-[#A68255] via-[#DFC295] to-[#8F6B41] shadow-[0_8px_18px_rgba(0,0,0,0.6)]" aria-hidden="true"></span>
+      </span>
+    </button>
+
+    <!-- Footer Kontrol Pembuka Sumbu (Bawah) -->
+    <footer
+      id="fuse-footer"
+      class="relative z-20 w-full max-w-7xl mx-auto px-5 sm:px-10 md:px-14 pt-3 pb-[calc(1.35rem+env(safe-area-inset-bottom))] sm:pb-10 flex flex-col items-center text-center gap-3.5 transition-opacity duration-500"
+    >
+      <p
+        id="fuse-hint"
+        class="font-mono text-[9.5px] sm:text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-starlight/85"
+      >
+        DRAG SPARK TO FUSE TIP // OR TAP IGNITE
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button
+          id="light-fuse-btn"
+          type="button"
+          class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 sm:py-3.5 min-h-[44px] rounded-lg bg-champagne hover:bg-ivory text-obsidian font-display font-bold text-xs sm:text-[13px] uppercase tracking-[0.14em] shadow-[0_12px_32px_rgba(242,215,148,0.28)] transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
+        >
+          <span>Ignite Fuse</span>
+          <span aria-hidden="true">✦</span>
+        </button>
+      </div>
+
+      <p class="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.2em] text-muted/85">
+        Sound On Recommended · ♪ You Are My Destiny — Paul Anka (Optional)
+      </p>
+    </footer>
+  </section>
+
+  <!-- ======================================================================
+       ACT II: OVERLAY COUNTDOWN 3 · 2 · 1 · 2027
+       ====================================================================== -->
+  <div
+    id="countdown-overlay"
+    aria-live="polite"
+    class="countdown-overlay fixed inset-0 z-30 opacity-0 invisible pointer-events-none flex flex-col items-center justify-center px-6 text-center"
+  >
+    <p
+      id="countdown-sub"
+      class="font-mono text-xs sm:text-sm uppercase tracking-[0.28em] text-champagne mb-3 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]"
+    >
+      23:59:57 WIB
+    </p>
+    <p
+      id="countdown-text"
+      class="font-display font-extrabold text-[clamp(5.2rem,24vw,12rem)] leading-none tracking-[-0.04em] text-ivory drop-shadow-[0_14px_45px_rgba(0,0,0,0.85)]"
+    >
+      3
+    </p>
+  </div>
+
+  <!-- ======================================================================
+       NAVIGASI ATAS MINIMALIS + GARIS PROGRES + KONTROL AUTO/SFX/SALVO
+       ====================================================================== -->
+  <header
+    id="top-nav"
+    class="fixed top-0 inset-x-0 z-50 opacity-0 -translate-y-2 pointer-events-none transition-all duration-900"
+  >
+    <!-- Garis progres scroll tipis di paling atas -->
+    <div class="w-full h-[2px] bg-ivory/10">
+      <div
+        id="scroll-progress"
+        class="h-full w-0 bg-gradient-to-r from-champagne via-rose-gold to-starlight transition-[width] duration-75"
+      ></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-8 md:px-12 pt-[calc(0.65rem+env(safe-area-inset-top))] sm:pt-4 pb-2 flex items-center justify-between gap-2">
+      <!-- Badge indikator chapter aktif -->
+      <div
+        id="chapter-indicator"
+        class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 min-h-[32px] rounded-md bg-midnight/65 backdrop-blur-md border border-ivory/12 font-mono text-[9.5px] sm:text-[10px] tracking-[0.14em] uppercase"
+      >
+        <span id="chapter-code" class="text-champagne font-bold">CH.01</span>
+        <span class="hidden sm:inline text-muted">/</span>
+        <span id="chapter-name" class="hidden sm:inline text-ivory/90">Sky</span>
+      </div>
+
+      <!-- Kontrol kanan atas -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          id="auto-fw-toggle"
+          type="button"
+          aria-pressed="true"
+          title="Aktif/nonaktifkan kembang api otomatis"
+          aria-label="Aktif atau nonaktifkan kembang api otomatis"
+          class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 min-h-[32px] rounded-md bg-midnight/65 hover:bg-midnight/90 backdrop-blur-md border border-ivory/12 font-mono text-[9.5px] sm:text-[10px] tracking-[0.12em] sm:tracking-[0.14em] uppercase text-starlight hover:text-ivory transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+        >
+          <span id="auto-fw-dot" class="w-1.5 h-1.5 rounded-full bg-champagne shadow-[0_0_8px_#F2D794]"></span>
+          <span class="hidden sm:inline">Auto</span>
+        </button>
+
+        <button
+          id="sound-toggle"
+          type="button"
+          title="SFX & Soundtrack: You Are My Destiny — Paul Anka"
+          aria-label="Aktifkan atau bisukan suara kembang api"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[32px] rounded-md bg-midnight/65 hover:bg-midnight/90 backdrop-blur-md border border-ivory/12 font-mono text-[9.5px] sm:text-[10px] tracking-[0.12em] sm:tracking-[0.14em] uppercase text-ivory/90 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+        >
+          <span id="sound-label" class="hidden sm:inline">SFX ON</span>
+          <svg id="sound-on-icon" class="w-3.5 h-3.5 text-champagne" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          </svg>
+          <svg id="sound-off-icon" class="w-3.5 h-3.5 text-muted hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button
+          id="top-finale-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[32px] rounded-md bg-champagne/15 hover:bg-champagne text-champagne hover:text-obsidian backdrop-blur-md border border-champagne/40 font-mono text-[9.5px] sm:text-[10px] tracking-[0.12em] sm:tracking-[0.14em] uppercase transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+        >
+          <span>Salvo</span>
+          <span aria-hidden="true">✦</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       FLOATING BOTTOM CHAPTER DOCK (Navigasi Cepat Ala Aplikasi Cinema)
+       ====================================================================== -->
+  <nav
+    id="bottom-dock"
+    aria-label="Navigasi bagian halaman"
+    class="fixed bottom-[calc(0.85rem+env(safe-area-inset-bottom))] sm:bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[96vw] opacity-0 translate-y-4 pointer-events-none transition-all duration-900"
+  >
+    <div class="flex items-center gap-0.5 sm:gap-1 p-1 sm:p-1.5 rounded-xl bg-midnight/85 backdrop-blur-xl border border-ivory/12 shadow-[0_14px_45px_rgba(0,0,0,0.65)]">
+      <a href="#hero" data-dock="hero" class="dock-link is-active px-2.5 sm:px-3.5 py-2 rounded-lg font-mono text-[9.5px] sm:text-[10px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-starlight hover:text-ivory whitespace-nowrap">
+        01 Sky
+      </a>
+      <a href="#chapters" data-dock="chapters" class="dock-link px-2.5 sm:px-3.5 py-2 rounded-lg font-mono text-[9.5px] sm:text-[10px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-starlight hover:text-ivory whitespace-nowrap">
+        02 Deck
+      </a>
+      <a href="#letter" data-dock="letter" class="dock-link px-2.5 sm:px-3.5 py-2 rounded-lg font-mono text-[9.5px] sm:text-[10px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-starlight hover:text-ivory whitespace-nowrap">
+        03 Note
+      </a>
+      <a href="#postcard" data-dock="postcard" class="dock-link px-2.5 sm:px-3.5 py-2 rounded-lg font-mono text-[9.5px] sm:text-[10px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-starlight hover:text-ivory whitespace-nowrap">
+        04 Pass
+      </a>
+    </div>
+  </nav>
+
+  <!-- ======================================================================
+       ACT III: KONTEN UTAMA — TATA LETAK POSTER ASIMETRIS, DECK, & TICKET
+       ====================================================================== -->
+  <main id="main-experience" class="relative z-20 opacity-0 pointer-events-none transition-opacity duration-1000 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:pb-24">
+
+    <!-- ------------------------------------------------------------------
+         SECTION 1: HERO ASIMETRIS (Langit Atas 100% Terbuka Untuk Kembang Api)
+         ------------------------------------------------------------------ -->
+    <section
+      id="hero"
+      data-section="hero"
+      class="relative min-h-[100svh] min-h-[100dvh] flex flex-col justify-end px-4 sm:px-10 md:px-14 pt-20 sm:pt-24 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:pb-28"
+    >
+      <div class="hero-bottom-vignette absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+      <div class="relative z-10 w-full max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-8 lg:gap-12">
+        <!-- Poster Headline Kiri Bawah -->
+        <div class="max-w-3xl text-left">
+          <div class="inline-flex items-center gap-2 sm:gap-2.5 font-mono text-[9.5px] sm:text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-champagne mb-3 sm:mb-4">
+            <span class="w-5 sm:w-6 h-px bg-champagne shrink-0"></span>
+            <span>MIDNIGHT EDITION · SUSAN TO GERARDO</span>
+          </div>
+
+          <h1 class="font-display font-extrabold uppercase text-[clamp(2.2rem,11vw,5.5rem)] leading-[0.9] tracking-[-0.035em] text-ivory drop-shadow-[0_10px_36px_rgba(0,0,0,0.8)]">
+            Happy<br />
+            New Year<br />
+            <span class="text-champagne">2027</span><span class="text-rose-gold">.</span>
+          </h1>
+        </div>
+
+        <!-- Blok Aksi & Sub-Caption Kanan Bawah -->
+        <div class="lg:max-w-sm w-full lg:border-l lg:border-ivory/20 lg:pl-8 flex flex-col items-start text-left gap-4 sm:gap-5">
+          <p class="text-[13.5px] sm:text-[15px] font-light leading-relaxed text-starlight/90">
+            Menutup 2026 dengan tenang, menyambut 2027 dengan langit paling terang khusus buat <span class="text-ivory font-medium">Gerardo</span>.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full">
+            <button
+              id="hero-salvo-btn"
+              type="button"
+              class="flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 min-h-[42px] rounded-lg bg-champagne hover:bg-ivory text-obsidian font-display font-bold text-[11px] uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ivory whitespace-nowrap"
+            >
+              <span>Launch Salvo</span>
+              <span aria-hidden="true">✦</span>
+            </button>
+            <a
+              href="#chapters"
+              class="flex-1 sm:flex-none justify-center inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg bg-midnight/65 hover:bg-midnight/90 backdrop-blur-md border border-ivory/15 font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] text-ivory/90 transition-colors whitespace-nowrap"
+            >
+              <span>Read Deck</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+            TAP LANGIT MANA SAJA UNTUK NEMBAK KEMBANG API
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------
+         SECTION 2: HORIZONTAL FILMSTRIP DECK (Swipeable 4 Kartu 2026 → 2027)
+         ------------------------------------------------------------------ -->
+    <section
+      id="chapters"
+      data-section="chapters"
+      class="relative py-20 sm:py-32"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-10 md:px-14 flex flex-col sm:flex-row sm:items-end justify-between gap-4 sm:gap-5 mb-8 sm:mb-10">
+        <div class="reveal text-left">
+          <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-champagne mb-2.5">
+            02 // REEL 2026 → 2027
+          </p>
+          <h2 class="font-display font-bold uppercase text-[clamp(1.55rem,5.5vw,2.25rem)] tracking-[-0.025em] text-ivory">
+            Between Two Years
+          </h2>
+        </div>
+
+        <div class="reveal flex xl:hidden items-center gap-2 self-start sm:self-auto">
+          <button
+            id="deck-prev"
+            type="button"
+            aria-label="Geser kartu ke kiri"
+            class="w-10 h-10 rounded-lg bg-midnight/75 hover:bg-champagne hover:text-obsidian border border-ivory/15 flex items-center justify-center text-ivory transition-colors focus:outline-none"
+          >
+            ←
+          </button>
+          <button
+            id="deck-next"
+            type="button"
+            aria-label="Geser kartu ke kanan"
+            class="w-10 h-10 rounded-lg bg-midnight/75 hover:bg-champagne hover:text-obsidian border border-ivory/15 flex items-center justify-center text-ivory transition-colors focus:outline-none"
+          >
+            →
+          </button>
+        </div>
+      </div>
+
+      <!-- Jalur Filmstrip Horizontal di HP/Tablet → Grid 4 Kolom Rapi di Desktop Lebar -->
+      <div
+        id="filmstrip-track"
+        class="filmstrip-track flex gap-4 sm:gap-5 overflow-x-auto px-4 sm:px-10 md:px-14 pb-6 xl:grid xl:grid-cols-4 xl:overflow-visible xl:max-w-7xl xl:mx-auto xl:px-14"
+      >
+        <!-- Kartu 01 -->
+        <article class="filmstrip-card cinema-panel snap-start sm:snap-center shrink-0 w-[84vw] max-w-[360px] sm:w-[340px] md:w-[370px] xl:w-auto xl:max-w-none rounded-2xl p-5 sm:p-8 xl:p-7 flex flex-col justify-between min-h-[260px] sm:min-h-[300px]">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-muted mb-8">
+              <span class="text-champagne">FRAME 01 / 04</span>
+              <span>KEEP</span>
+            </div>
+            <h3 class="font-display font-bold text-xl sm:text-2xl text-ivory mb-4 leading-tight">
+              What We Keep
+            </h3>
+            <p class="text-sm sm:text-[15px] font-light leading-relaxed text-starlight/90">
+              Every quiet laugh, every small victory, and every moment you stayed kind even when days felt heavy — simpan semua itu baik-baik untuk tahun baru.
+            </p>
+          </div>
+          <div class="mt-8 pt-4 border-t border-ivory/10 flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">GOLD KAMURO</span>
+            <button type="button" data-chapter-burst="kamuro" class="font-mono text-[10px] uppercase tracking-[0.14em] text-champagne hover:text-ivory transition-colors">
+              Fire Burst ↗
+            </button>
+          </div>
+        </article>
+
+        <!-- Kartu 02 -->
+        <article class="filmstrip-card cinema-panel snap-start sm:snap-center shrink-0 w-[84vw] max-w-[360px] sm:w-[340px] md:w-[370px] xl:w-auto xl:max-w-none rounded-2xl p-5 sm:p-8 xl:p-7 flex flex-col justify-between min-h-[260px] sm:min-h-[300px]">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-muted mb-8">
+              <span class="text-rose-gold">FRAME 02 / 04</span>
+              <span>RELEASE</span>
+            </div>
+            <h3 class="font-display font-bold text-xl sm:text-2xl text-ivory mb-4 leading-tight">
+              What We Release
+            </h3>
+            <p class="text-sm sm:text-[15px] font-light leading-relaxed text-starlight/90">
+              Lepaskan semua ekspektasi yang terlalu berat, kecewa yang sudah lewat, dan rasa ragu terhadap dirimu sendiri. Kamu berhak melangkah lebih ringan.
+            </p>
+          </div>
+          <div class="mt-8 pt-4 border-t border-ivory/10 flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">ROSE WILLOW</span>
+            <button type="button" data-chapter-burst="willow" class="font-mono text-[10px] uppercase tracking-[0.14em] text-rose-gold hover:text-ivory transition-colors">
+              Fire Burst ↗
+            </button>
+          </div>
+        </article>
+
+        <!-- Kartu 03 -->
+        <article class="filmstrip-card cinema-panel snap-start sm:snap-center shrink-0 w-[84vw] max-w-[360px] sm:w-[340px] md:w-[370px] xl:w-auto xl:max-w-none rounded-2xl p-5 sm:p-8 xl:p-7 flex flex-col justify-between min-h-[260px] sm:min-h-[300px]">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-muted mb-8">
+              <span class="text-starlight">FRAME 03 / 04</span>
+              <span>BECOME</span>
+            </div>
+            <h3 class="font-display font-bold text-xl sm:text-2xl text-ivory mb-4 leading-tight">
+              Room to Grow
+            </h3>
+            <p class="text-sm sm:text-[15px] font-light leading-relaxed text-starlight/90">
+              Tidak perlu terburu-buru jadi versi paling sempurna di Januari. Cukup beri ruang buat dirimu bernapas, mencoba hal baru, dan menikmati setiap proses.
+            </p>
+          </div>
+          <div class="mt-8 pt-4 border-t border-ivory/10 flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">SILVER RING</span>
+            <button type="button" data-chapter-burst="ring" class="font-mono text-[10px] uppercase tracking-[0.14em] text-starlight hover:text-ivory transition-colors">
+              Fire Burst ↗
+            </button>
+          </div>
+        </article>
+
+        <!-- Kartu 04 -->
+        <article class="filmstrip-card cinema-panel snap-start sm:snap-center shrink-0 w-[84vw] max-w-[360px] sm:w-[340px] md:w-[370px] xl:w-auto xl:max-w-none rounded-2xl p-5 sm:p-8 xl:p-7 flex flex-col justify-between min-h-[260px] sm:min-h-[300px]">
+          <div>
+            <div class="flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-muted mb-8">
+              <span class="text-champagne">FRAME 04 / 04</span>
+              <span>2027</span>
+            </div>
+            <h3 class="font-display font-bold text-xl sm:text-2xl text-ivory mb-4 leading-tight">
+              Brighter Skies
+            </h3>
+            <p class="text-sm sm:text-[15px] font-light leading-relaxed text-starlight/90">
+              Semoga 2027 membawa pagi-pagi yang hangat, kesehatan yang terjaga, mimpi yang satu per satu terwujud, dan alasan baru untuk tersenyum lebih lepas.
+            </p>
+          </div>
+          <div class="mt-8 pt-4 border-t border-ivory/10 flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">HEART BURST</span>
+            <button type="button" data-chapter-burst="heart" class="font-mono text-[10px] uppercase tracking-[0.14em] text-champagne hover:text-ivory transition-colors">
+              Fire Burst ↗
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------
+         SECTION 3: SPLIT-SCREEN DISPATCH & 2x2 BENTO STAR SIGNALS
+         ------------------------------------------------------------------ -->
+    <section
+      id="letter"
+      data-section="letter"
+      class="relative py-16 sm:py-32 px-4 sm:px-10 md:px-14"
+    >
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-12 items-start">
+
+        <!-- Kolom Kiri (Sticky): Metadata + 2x2 Bento Star Signals -->
+        <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-5 sm:space-y-6">
+          <div class="reveal text-left">
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-champagne mb-2.5">
+              03 // MIDNIGHT DISPATCH
+            </p>
+            <h2 class="font-display font-bold uppercase text-[clamp(1.75rem,6vw,2.35rem)] tracking-[-0.025em] text-ivory leading-[1.02]">
+              Signals<br />From <span class="text-champagne">Susan</span>
+            </h2>
+            <p class="mt-3 text-xs sm:text-sm font-light text-starlight/80">
+              Pilih satu sinyal harapan di bawah buat memunculkan pesan &amp; kembang api pasangannya.
+            </p>
+          </div>
+
+          <!-- 2x2 Bento Grid -->
+          <div class="reveal reveal-delay-1 grid grid-cols-2 gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              data-star="0"
+              class="star-node is-active cinema-panel rounded-xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[86px] sm:min-h-[96px] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+            >
+              <span class="font-mono text-[10px] text-champagne tracking-[0.14em]">01</span>
+              <span class="font-display font-semibold text-sm sm:text-base text-ivory mt-2">Peace</span>
+            </button>
+
+            <button
+              type="button"
+              data-star="1"
+              class="star-node cinema-panel rounded-xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[86px] sm:min-h-[96px] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+            >
+              <span class="font-mono text-[10px] text-rose-gold tracking-[0.14em]">02</span>
+              <span class="font-display font-semibold text-sm sm:text-base text-ivory mt-2">Laughter</span>
+            </button>
+
+            <button
+              type="button"
+              data-star="2"
+              class="star-node cinema-panel rounded-xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[86px] sm:min-h-[96px] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+            >
+              <span class="font-mono text-[10px] text-starlight tracking-[0.14em]">03</span>
+              <span class="font-display font-semibold text-sm sm:text-base text-ivory mt-2">Courage</span>
+            </button>
+
+            <button
+              type="button"
+              data-star="3"
+              class="star-node cinema-panel rounded-xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[86px] sm:min-h-[96px] focus:outline-none focus-visible:ring-1 focus-visible:ring-champagne"
+            >
+              <span class="font-mono text-[10px] text-champagne tracking-[0.14em]">04</span>
+              <span class="font-display font-semibold text-sm sm:text-base text-ivory mt-2">2027</span>
+            </button>
+          </div>
+
+          <!-- Readout Sinyal Aktif -->
+          <div class="reveal reveal-delay-2 cinema-panel rounded-xl p-5 border-l-2 border-l-champagne text-left">
+            <p id="star-title" class="font-mono text-[10px] uppercase tracking-[0.18em] text-champagne mb-2">
+              01 · Peace
+            </p>
+            <p
+              id="star-quote"
+              class="text-sm font-light leading-relaxed text-ivory/90 transition-opacity duration-300"
+            >
+              “Semoga hari-harimu di 2027 selalu punya ruang tenang untuk bernapas lega, jauh dari rasa buru-buru dan cemas.”
+            </p>
+          </div>
+        </aside>
+
+        <!-- Kolom Kanan: Panel Surat Frosted Glass Modern dengan Shutter Horizontal -->
+        <article class="reveal reveal-delay-1 lg:col-span-7 cinema-panel rounded-2xl p-5 sm:p-10 md:p-12 relative overflow-hidden">
+          <!-- Header Dispatch -->
+          <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-5 sm:pb-6 mb-6 sm:mb-8 border-b border-ivory/12 font-mono text-[9.5px] sm:text-[10px] tracking-[0.14em] sm:tracking-[0.16em] uppercase text-muted">
+            <span class="text-champagne">DISPATCH NO. 01 // TO GERARDO</span>
+            <span>01.01.2027 · 00:00 WIB</span>
+          </div>
+
+          <h3 class="font-display font-bold text-[clamp(1.5rem,5.5vw,2.25rem)] tracking-[-0.02em] text-ivory mb-6 sm:mb-8">
+            Happy New Year, Gerardo!
+          </h3>
+
+          <div class="relative min-h-[265px] sm:min-h-[225px]">
+            <!-- Shutter Horizontal Pembuka Surat -->
+            <div
+              id="dispatch-shutter"
+              class="dispatch-shutter absolute inset-0 z-20 flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-5 sm:gap-6 p-5 sm:p-8 rounded-xl bg-midnight/95 border border-champagne/25 backdrop-blur-md"
+            >
+              <div class="text-left max-w-sm">
+                <p class="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-champagne mb-2">
+                  LOCKED NOTE // FROM SUSAN
+                </p>
+                <p class="font-display font-semibold text-lg sm:text-2xl text-ivory leading-snug">
+                  A quiet message waiting for midnight.
+                </p>
+              </div>
+              <button
+                id="dispatch-open-btn"
+                type="button"
+                class="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2.5 px-5 py-3 rounded-lg bg-champagne hover:bg-ivory text-obsidian font-display font-bold text-xs uppercase tracking-[0.12em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
+              >
+                <span>Open Note</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <!-- Isi Surat Bersih -->
+            <div id="dispatch-content" class="dispatch-content is-locked">
+              <div class="space-y-5 sm:space-y-6 text-[14.5px] sm:text-[16px] font-light leading-[1.85] sm:leading-[1.9] text-ivory/90 border-l-2 border-champagne/40 pl-4 sm:pl-7">
+                <p>
+                  As we welcome another year, I just want to say thank you for everything. Thank you for loving me, caring for me, being patient with me, and making me feel loved in ways you might not even realize. I'm truly grateful to have you in my life, and I hope you know how much your presence means to me.
+                </p>
+                <p>
+                  Thank you for staying, for all the little things you do, and for making my days a little brighter. I may not always know how to express my feelings perfectly, but please know that I appreciate you more than words can say.
+                </p>
+                <p>
+                  I hope this new year brings you endless happiness, good health, success, and everything your heart wishes for. May we create more beautiful memories together and continue to cherish each other.
+                </p>
+                <p>
+                  Thank you for loving me, Gerardo. I'm so lucky to have experienced your love. Here's to another year with you. I love you!
+                </p>
+              </div>
+
+              <div class="mt-12 pt-6 border-t border-ivory/12 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-1">
+                    SIGNED BY
+                  </p>
+                  <p class="font-display font-bold uppercase text-2xl sm:text-3xl tracking-[-0.02em] text-champagne">
+                    Susan
+                  </p>
+                </div>
+                <span class="font-mono text-[10px] uppercase tracking-[0.18em] text-starlight/80">
+                  ALWAYS LOVING YOU
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------
+         SECTION 4: SKY BOARDING PASS (Pilih Warna Kembang Api + Kirim Wish)
+         ------------------------------------------------------------------ -->
+    <section
+      id="postcard"
+      data-section="postcard"
+      class="relative py-16 sm:py-28 px-4 sm:px-10 md:px-14"
+    >
+      <div class="reveal max-w-5xl mx-auto">
+        <div class="text-left mb-7 sm:mb-8">
+          <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-champagne mb-2">
+            04 // SKY BOARDING PASS
+          </p>
+          <h2 class="font-display font-bold uppercase text-[clamp(1.5rem,5.5vw,2.25rem)] tracking-[-0.025em] text-ivory">
+            Launch Your 2027 Wish
+          </h2>
+        </div>
+
+        <!-- Wadah animasi teks harapan melayang naik -->
+        <div id="wish-sky-stage" class="pointer-events-none relative w-full h-0 overflow-visible" aria-hidden="true"></div>
+
+        <!-- Kartu Tiket Dua Bagian -->
+        <div class="cinema-panel rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          <!-- Bagian Kiri Tiket: Input Harapan & Pemilih Jenis Kembang Api -->
+          <div class="md:col-span-8 p-5 sm:p-8 md:p-9 md:border-r md:border-dashed md:border-ivory/20 border-b border-dashed border-ivory/20 md:border-b-0">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pb-5 sm:pb-6 mb-6 sm:mb-7 border-b border-ivory/10 font-mono">
+              <div>
+                <p class="text-[9.5px] uppercase tracking-[0.18em] text-muted">Passenger</p>
+                <p class="text-xs sm:text-sm font-bold text-ivory mt-1">GERARDO</p>
+              </div>
+              <div>
+                <p class="text-[9.5px] uppercase tracking-[0.18em] text-muted">Issued By</p>
+                <p class="text-xs sm:text-sm font-bold text-champagne mt-1">SUSAN</p>
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <p class="text-[9.5px] uppercase tracking-[0.18em] text-muted">Destination</p>
+                <p class="text-xs sm:text-sm font-bold text-ivory mt-1">JAN → DEC 2027</p>
+              </div>
+            </div>
+
+            <form id="wish-form" class="space-y-6" novalidate>
+              <div>
+                <label for="wish-input" class="block font-mono text-[10px] uppercase tracking-[0.18em] text-starlight/85 mb-2.5">
+                  Write One Wish
+                </label>
+                <input
+                  id="wish-input"
+                  type="text"
+                  maxlength="100"
+                  autocomplete="off"
+                  placeholder="Contoh: Semoga 2027 lebih tenang dan penuh hal baik..."
+                  class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-ivory/15 focus:border-champagne focus:outline-none text-sm sm:text-[15px] text-ivory placeholder:text-muted/70 transition-colors"
+                />
+              </div>
+
+              <!-- Pemilih Warna / Jenis Kembang Api untuk Harapan -->
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2.5">
+                  Choose Burst Style
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-wish-style="kamuro" class="wish-style-chip is-selected px-3 py-2 min-h-[38px] rounded-lg border border-ivory/15 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] text-starlight flex items-center gap-2 focus:outline-none">
+                    <span class="w-2 h-2 rounded-full bg-[#F4C96B]"></span>
+                    <span>Gold Kamuro</span>
+                  </button>
+                  <button type="button" data-wish-style="heart" class="wish-style-chip px-3 py-2 min-h-[38px] rounded-lg border border-ivory/15 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] text-starlight flex items-center gap-2 focus:outline-none">
+                    <span class="w-2 h-2 rounded-full bg-[#F0B6A8]"></span>
+                    <span>Rose Heart</span>
+                  </button>
+                  <button type="button" data-wish-style="blue" class="wish-style-chip px-3 py-2 min-h-[38px] rounded-lg border border-ivory/15 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] text-starlight flex items-center gap-2 focus:outline-none">
+                    <span class="w-2 h-2 rounded-full bg-[#B7D4F5]"></span>
+                    <span>Silver Blue</span>
+                  </button>
+                  <button type="button" data-wish-style="willow" class="wish-style-chip px-3 py-2 min-h-[38px] rounded-lg border border-ivory/15 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.1em] text-starlight flex items-center gap-2 focus:outline-none">
+                    <span class="w-2 h-2 rounded-full bg-[#F5BC62]"></span>
+                    <span>Amber Willow</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pt-2">
+                <p id="wish-confirmation" class="text-xs font-light text-champagne opacity-0 transition-opacity duration-500 max-w-xs text-center sm:text-left"></p>
+                <button
+                  type="submit"
+                  class="w-full sm:w-auto justify-center inline-flex items-center gap-2.5 px-6 py-3 min-h-[44px] rounded-lg bg-champagne hover:bg-ivory text-obsidian font-display font-bold text-xs uppercase tracking-[0.14em] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ivory"
+                >
+                  <span>Send to Sky</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Bagian Kanan Tiket (Stub): Arsip Stamp Tag Harapan -->
+          <div class="md:col-span-4 p-5 sm:p-8 bg-obsidian/45 flex flex-col justify-between gap-6">
+            <div>
+              <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-muted mb-4">
+                <span>LAUNCH LOG</span>
+                <button
+                  id="clear-wishes-btn"
+                  type="button"
+                  class="text-muted/75 hover:text-rose-gold transition-colors focus:outline-none"
+                >
+                  CLEAR
+                </button>
+              </div>
+
+              <div id="saved-wishes-wrap" class="hidden">
+                <div id="saved-wishes-list" class="flex flex-wrap gap-2"></div>
+              </div>
+              <p id="empty-wishes-note" class="text-xs font-light leading-relaxed text-muted">
+                Belum ada harapan diluncurkan. Setiap wish yang kamu kirim akan tercatat di sini dan meledak di langit.
+              </p>
+            </div>
+
+            <div class="pt-5 border-t border-ivory/10 font-mono text-[10px] tracking-[0.18em] text-starlight/65 flex items-center justify-between">
+              <span>NO. 2027-SG</span>
+              <span>GATE 01</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Arsitektural 2 Kolom -->
+        <footer class="mt-16 sm:mt-20 pt-8 border-t border-ivory/12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div class="text-left">
+            <p class="font-display font-bold uppercase text-lg tracking-[0.02em] text-ivory">
+              Susan <span class="text-champagne">→</span> Gerardo
+            </p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mt-1">
+              Welcome to 2027 · Midnight Edition · ♪ You Are My Destiny — Paul Anka
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+            <button
+              id="finale-btn"
+              type="button"
+              class="w-full sm:w-auto justify-center px-5 py-3 sm:py-2.5 rounded-lg bg-champagne/15 hover:bg-champagne text-champagne hover:text-obsidian border border-champagne/40 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors focus:outline-none"
+            >
+              Grand Finale ✦
+            </button>
+            <button
+              id="replay-fuse-btn"
+              type="button"
+              class="w-full sm:w-auto justify-center px-5 py-3 sm:py-2.5 rounded-lg bg-midnight/75 hover:bg-ivory/10 border border-ivory/15 font-mono text-[10px] uppercase tracking-[0.14em] text-ivory transition-colors focus:outline-none"
+            >
+              Replay Fuse ↺
+            </button>
+          </div>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================
+       LOGIKA FISIKA KEMBANG API REALISTIS, SUMBU, & AUDIO WEB API
+       ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+       * 1. KONFIGURASI TEKS & PALET WARNA PIROTEKNIK AUTENTIK
+       * ------------------------------------------------------------------ */
+      const CONFIG = {
+        yearLabel: '2027',
+        stars: [
+          {
+            label: '01 · Peace',
+            quote: '“Semoga hari-harimu di 2027 selalu punya ruang tenang untuk bernapas lega, jauh dari rasa buru-buru dan cemas.”'
+          },
+          {
+            label: '02 · Laughter',
+            quote: '“May this year give you endless genuine laughter — the kind that makes time slow down and hearts feel lighter.”'
+          },
+          {
+            label: '03 · Courage',
+            quote: '“Untuk setiap mimpi baru yang mau kamu kejar, jangan takut mencoba. Kamu jauh lebih kuat dari yang sering kamu kira.”'
+          },
+          {
+            label: '04 · 2027',
+            quote: '“And whenever the midnight turns quiet, I hope you always know there is a warm wish waiting here for you. — Susan.”'
+          }
+        ],
+        // Palet piroteknik realistis (suhu logam kembang api sungguhan)
+        palettes: [
+          ['#FFF8E6', '#F4C96B', '#D99136'], // 0: Gold Brocade / Kamuro
+          ['#FFFFFF', '#F6DFB0', '#C8A158'], // 1: Champagne Willow
+          ['#FFF5F2', '#F0B6A8', '#D86C5C'], // 2: Warm Rose Gold
+          ['#F5FAFF', '#B7D4F5', '#5C8ED8'], // 3: Electric Silver-Blue
+          ['#FFFDF7', '#E6E9F0', '#9AA7B8'], // 4: Pure Titanium Silver
+          ['#FFF6E0', '#F5BC62', '#CC4B24'], // 5: Amber Chrysanthemum
+          ['#F8F2FF', '#D1B3F0', '#8A63C7']  // 6: Royal Soft Violet
+        ]
+      };
+
+      const WISH_STORAGE_KEY = 'susan_gerardo_2027_wishes_v1';
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* ------------------------------------------------------------------
+       * 2. REFERENSI DOM & STATE UTAMA
+       * ------------------------------------------------------------------ */
+      const body = document.body;
+      const canvasWrapper = document.getElementById('canvas-wrapper');
+      const skyCanvas = document.getElementById('sky-canvas');
+      const skyCtx = skyCanvas.getContext('2d');
+      const fuseCanvas = document.getElementById('fuse-canvas');
+      const fuseCtx = fuseCanvas.getContext('2d');
+
+      const fuseStage = document.getElementById('fuse-stage');
+      const fuseHeader = document.getElementById('fuse-header');
+      const fuseFooter = document.getElementById('fuse-footer');
+      const fuseHint = document.getElementById('fuse-hint');
+      const matchHandle = document.getElementById('match-handle');
+      const lightFuseBtn = document.getElementById('light-fuse-btn');
+
+      const countdownOverlay = document.getElementById('countdown-overlay');
+      const countdownText = document.getElementById('countdown-text');
+      const countdownSub = document.getElementById('countdown-sub');
+      const topNav = document.getElementById('top-nav');
+      const bottomDock = document.getElementById('bottom-dock');
+      const chapterCodeEl = document.getElementById('chapter-code');
+      const chapterNameEl = document.getElementById('chapter-name');
+      const scrollProgress = document.getElementById('scroll-progress');
+      const mainExperience = document.getElementById('main-experience');
+
+      const soundToggle = document.getElementById('sound-toggle');
+      const soundLabel = document.getElementById('sound-label');
+      const soundOnIcon = document.getElementById('sound-on-icon');
+      const soundOffIcon = document.getElementById('sound-off-icon');
+      const autoFwToggle = document.getElementById('auto-fw-toggle');
+      const autoFwDot = document.getElementById('auto-fw-dot');
+      const bgMusic = document.getElementById('bg-music');
+      const softToast = document.getElementById('soft-toast');
+
+      let W = Math.max(1, window.innerWidth);
+      let H = Math.max(1, window.innerHeight);
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let stageMode = 'fuse'; // 'fuse' | 'burning' | 'countdown' | 'show'
+      let soundEnabled = true;
+      let autoFireworks = true;
+      let isLetterOpened = false;
+      let toastTimer = null;
+      let autoLaunchTimer = null;
+      let finaleInterval = null;
+      let countdownTimers = [];
+      let shakeIntensity = 0;
+
+      function clearCountdownTimers() {
+        countdownTimers.forEach((id) => clearTimeout(id));
+        countdownTimers = [];
+      }
+
+      function showToast(msg) {
+        if (!softToast) return;
+        softToast.textContent = msg;
+        softToast.classList.remove('opacity-0', 'translate-y-4');
+        softToast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          softToast.classList.remove('opacity-100', 'translate-y-0');
+          softToast.classList.add('opacity-0', 'translate-y-4');
+        }, 3200);
+      }
+
+      /* ------------------------------------------------------------------
+       * 3. REALISTIC FIREWORKS AUDIO ENGINE (Web Audio API + Reverb Langit)
+       * ------------------------------------------------------------------ */
+      const SoundEngine = {
+        ctx: null,
+        noiseBuffer: null,
+        reverbNode: null,
+        masterGain: null,
+        sizzleGain: null,
+        sizzleSource: null,
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return;
+              this.ctx = new AudioCtx();
+
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = soundEnabled ? 0.85 : 0;
+              this.masterGain.connect(this.ctx.destination);
+
+              // Buffer noise putih 2 detik untuk ledakan & desisan sumbu
+              const sr = this.ctx.sampleRate;
+              const len = sr * 2;
+              this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+              const data = this.noiseBuffer.getChannelData(0);
+              for (let i = 0; i < len; i++) {
+                data[i] = Math.random() * 2 - 1;
+              }
+
+              // Reverb stereo ruang terbuka (1.9 detik)
+              this.reverbNode = this.ctx.createConvolver();
+              const revLen = Math.floor(sr * 1.9);
+              const revBuf = this.ctx.createBuffer(2, revLen, sr);
+              for (let ch = 0; ch < 2; ch++) {
+                const chData = revBuf.getChannelData(ch);
+                for (let i = 0; i < revLen; i++) {
+                  const decay = Math.pow(1 - i / revLen, 2.7);
+                  chData[i] = (Math.random() * 2 - 1) * decay * 0.55;
+                }
+              }
+              this.reverbNode.buffer = revBuf;
+              const reverbWet = this.ctx.createGain();
+              reverbWet.gain.value = 0.42;
+              this.reverbNode.connect(reverbWet);
+              reverbWet.connect(this.masterGain);
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (_) {
+            // Abaikan error AudioContext pada browser terbatas
+          }
+        },
+
+        setEnabled(on) {
+          soundEnabled = on;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.05);
+          }
+          try {
+            if (on && bgMusic && stageMode !== 'fuse') {
+              bgMusic.volume = 0.35;
+              const p = bgMusic.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+            if (!on && bgMusic) bgMusic.pause();
+          } catch (_) {}
+        },
+
+        playMatchStrike() {
+          if (!soundEnabled || !this.ctx || !this.noiseBuffer) return;
+          try {
+            const now = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1600, now);
+            filter.frequency.exponentialRampToValueAtTime(4200, now + 0.14);
+            filter.Q.value = 2.4;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.28, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            src.start(now);
+            src.stop(now + 0.21);
+          } catch (_) {}
+        },
+
+        startFuseSizzle() {
+          if (!this.ctx || !this.noiseBuffer) return;
+          this.stopFuseSizzle();
+          try {
+            const now = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            src.loop = true;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(3400, now);
+            bp.Q.value = 1.1;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.12);
+
+            src.connect(bp);
+            bp.connect(gain);
+            gain.connect(this.masterGain);
+            src.start(now);
+
+            this.sizzleSource = src;
+            this.sizzleGain = gain;
+          } catch (_) {}
+        },
+
+        stopFuseSizzle() {
+          try {
+            if (this.sizzleGain && this.ctx) {
+              this.sizzleGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
+            }
+            if (this.sizzleSource) {
+              this.sizzleSource.stop(this.ctx.currentTime + 0.12);
+            }
+          } catch (_) {}
+          this.sizzleSource = null;
+          this.sizzleGain = null;
+        },
+
+        playLaunchThoom() {
+          if (!soundEnabled || !this.ctx || !this.noiseBuffer) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140 + Math.random() * 25, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.22);
+
+            const oscGain = this.ctx.createGain();
+            oscGain.gain.setValueAtTime(0.24, now);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+            osc.connect(oscGain);
+            oscGain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.26);
+
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(900, now);
+            filter.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.09, now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+            src.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(this.masterGain);
+            src.start(now);
+            src.stop(now + 0.4);
+          } catch (_) {}
+        },
+
+        playBurst(power = 1) {
+          if (!soundEnabled || !this.ctx || !this.noiseBuffer) return;
+          try {
+            const now = this.ctx.currentTime;
+            const vol = Math.min(1, 0.36 + power * 0.24);
+
+            const sub = this.ctx.createOscillator();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(95 + Math.random() * 20, now);
+            sub.frequency.exponentialRampToValueAtTime(28, now + 0.45 * power);
+
+            const subGain = this.ctx.createGain();
+            subGain.gain.setValueAtTime(vol * 0.65, now);
+            subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55 * power);
+
+            sub.connect(subGain);
+            subGain.connect(this.masterGain);
+            sub.start(now);
+            sub.stop(now + 0.6 * power);
+
+            const crack = this.ctx.createBufferSource();
+            crack.buffer = this.noiseBuffer;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(3200, now);
+            lp.frequency.exponentialRampToValueAtTime(160, now + 0.9 * power);
+
+            const cGain = this.ctx.createGain();
+            cGain.gain.setValueAtTime(vol * 0.72, now);
+            cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95 * power);
+
+            crack.connect(lp);
+            lp.connect(cGain);
+            cGain.connect(this.masterGain);
+            if (this.reverbNode) cGain.connect(this.reverbNode);
+            crack.start(now);
+            crack.stop(now + 1.0 * power);
+          } catch (_) {}
+        },
+
+        playCrackle() {
+          if (!soundEnabled || !this.ctx || !this.noiseBuffer) return;
+          try {
+            const now = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'highpass';
+            bp.frequency.setValueAtTime(2600 + Math.random() * 1800, now);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.045 + Math.random() * 0.04, now + 0.005);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+
+            src.connect(bp);
+            bp.connect(gain);
+            gain.connect(this.masterGain);
+            if (this.reverbNode) gain.connect(this.reverbNode);
+            src.start(now, Math.random() * 0.5, 0.07);
+          } catch (_) {}
+        },
+
+        playTick(high = false) {
+          if (!soundEnabled || !this.ctx) return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(high ? 880 : 520, now);
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (high ? 0.25 : 0.12));
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + (high ? 0.28 : 0.14));
+          } catch (_) {}
+        }
+      };
+
+      // Putar musik latar opsional (You Are My Destiny — Paul Anka) bila file lagu.mp3 tersedia
+      function tryStartOptionalMusic() {
+        if (!bgMusic || !soundEnabled) return;
+        try {
+          bgMusic.volume = 0.35;
+          const p = bgMusic.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+
+      soundToggle.addEventListener('click', () => {
+        SoundEngine.init();
+        const next = !soundEnabled;
+        SoundEngine.setEnabled(next);
+        soundLabel.textContent = next ? 'SFX ON' : 'MUTED';
+        soundOnIcon.classList.toggle('hidden', !next);
+        soundOffIcon.classList.toggle('hidden', next);
+      });
+
+      autoFwToggle.addEventListener('click', () => {
+        autoFireworks = !autoFireworks;
+        autoFwToggle.setAttribute('aria-pressed', String(autoFireworks));
+        autoFwDot.classList.toggle('bg-champagne', autoFireworks);
+        autoFwDot.classList.toggle('bg-muted', !autoFireworks);
+        autoFwDot.style.boxShadow = autoFireworks ? '0 0 8px #F2D794' : 'none';
+        if (autoFireworks && stageMode === 'show') {
+          scheduleNextAutoShell(650);
+        } else {
+          clearTimeout(autoLaunchTimer);
+        }
+        showToast(autoFireworks ? 'Kembang api otomatis diaktifkan.' : 'Mode tenang: tap langit untuk meluncurkan manual.');
+      });
+
+      /* ------------------------------------------------------------------
+       * 4. LINGKUNGAN LANGIT MALAM: BINTANG, GEDUNG CAKRAWALA, & AIR
+       * ------------------------------------------------------------------ */
+      let stars = [];
+      let skylineBuildings = [];
+      let horizonY = 0;
+
+      function buildNightEnvironment() {
+        horizonY = H * 0.855;
+
+        stars = [];
+        const starCount = Math.min(180, Math.floor((W * H) / 7200));
+        for (let i = 0; i < starCount; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * (horizonY * 0.92),
+            r: 0.4 + Math.random() * 1.35,
+            baseAlpha: 0.22 + Math.random() * 0.65,
+            speed: 0.008 + Math.random() * 0.025,
+            phase: Math.random() * Math.PI * 2,
+            tint: Math.random() > 0.72 ? '#F6E2B3' : '#DDE8FA'
+          });
+        }
+
+        skylineBuildings = [];
+        let cursorX = -10;
+        while (cursorX < W + 30) {
+          const bw = 18 + Math.random() * 44;
+          const isTower = Math.random() > 0.82;
+          const bh = isTower ? 36 + Math.random() * 52 : 10 + Math.random() * 26;
+          const windows = [];
+          const cols = Math.floor(bw / 7);
+          const rows = Math.floor(bh / 8);
+          for (let r = 1; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (Math.random() > 0.74) {
+                windows.push({
+                  ox: 3 + c * 6.5,
+                  oy: 4 + r * 7.2,
+                  warm: Math.random() > 0.35
+                });
+              }
+            }
+          }
+          skylineBuildings.push({
+            x: cursorX,
+            w: bw,
+            h: bh,
+            windows,
+            spire: isTower && Math.random() > 0.45
+          });
+          cursorX += bw - 2 + Math.random() * 6;
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 5. MESIN FISIKA KEMBANG API REALISTIS
+       * ------------------------------------------------------------------ */
+      const shells = [];
+      const particles = [];
+      const smokePuffs = [];
+      const flashes = [];
+
+      const MAX_PARTICLES = () => (W < 640 ? 900 : 1550);
+
+      function pickPalette() {
+        return CONFIG.palettes[Math.floor(Math.random() * CONFIG.palettes.length)];
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+
+      function launchShell(targetX, targetY, options = {}) {
+        const startX = options.startX !== undefined
+          ? options.startX
+          : Math.max(W * 0.12, Math.min(W * 0.88, targetX + (Math.random() - 0.5) * (W * 0.16)));
+        const startY = horizonY + 8;
+
+        const flightFrames = options.flightFrames || (46 + Math.random() * 18);
+        const gravity = 0.088;
+        const vx = (targetX - startX) / flightFrames;
+        const vy = (targetY - startY - 0.5 * gravity * flightFrames * flightFrames) / flightFrames;
+
+        const palette = options.palette || pickPalette();
+        const types = ['kamuro', 'chrysanthemum', 'peony', 'willow', 'ring', 'strobe'];
+        const chosenType = options.type || types[Math.floor(Math.random() * types.length)];
+
+        shells.push({
+          x: startX,
+          y: startY,
+          vx,
+          vy,
+          gravity,
+          age: 0,
+          fuseTime: flightFrames,
+          palette,
+          type: chosenType,
+          power: options.power || (0.85 + Math.random() * 0.48),
+          wobblePhase: Math.random() * Math.PI * 2,
+          trail: []
+        });
+
+        SoundEngine.playLaunchThoom();
+      }
+
+      function addSmoke(x, y, size, colorRgb) {
+        if (smokePuffs.length > 75) smokePuffs.shift();
+        smokePuffs.push({
+          x,
+          y,
+          r: size,
+          vx: (Math.random() - 0.5) * 0.14,
+          vy: -0.08 - Math.random() * 0.14,
+          alpha: 0.11,
+          rCol: colorRgb.r,
+          gCol: colorRgb.g,
+          bCol: colorRgb.b,
+          grow: 0.35 + Math.random() * 0.35
+        });
+      }
+
+      function addSkyFlash(x, y, radius, rgb, intensity = 0.32) {
+        flashes.push({
+          x,
+          y,
+          radius: Math.max(10, radius),
+          r: rgb.r,
+          g: rgb.g,
+          b: rgb.b,
+          alpha: intensity
+        });
+        smokePuffs.forEach((sm) => {
+          const dist = Math.hypot(sm.x - x, sm.y - y);
+          if (dist < radius * 1.1) {
+            const blend = 1 - dist / (radius * 1.1);
+            sm.rCol = Math.min(255, sm.rCol * 0.5 + rgb.r * 0.5 * blend + sm.rCol * 0.5);
+            sm.gCol = Math.min(255, sm.gCol * 0.5 + rgb.g * 0.5 * blend + sm.gCol * 0.5);
+            sm.bCol = Math.min(255, sm.bCol * 0.5 + rgb.b * 0.5 * blend + sm.bCol * 0.5);
+            sm.alpha = Math.min(0.24, sm.alpha + 0.08 * blend);
+          }
+        });
+      }
+
+      function detonateShell(shell) {
+        const { x, y, palette, type, power } = shell;
+        const primaryRgb = hexToRgb(palette[1]);
+        const coreRgb = hexToRgb(palette[0]);
+        const tailRgb = hexToRgb(palette[2]);
+
+        SoundEngine.playBurst(power);
+        shakeIntensity = Math.min(4.5, shakeIntensity + power * 1.7);
+
+        const minViewportDim = Math.min(W, H);
+        const flashScale = Math.max(0.65, Math.min(1.2, minViewportDim / 680));
+        addSkyFlash(x, y, 220 * power * flashScale + 60, primaryRgb, 0.28 + power * 0.12);
+        addSkyFlash(x, y, 82 * power * flashScale, coreRgb, 0.52);
+
+        for (let s = 0; s < 5; s++) {
+          addSmoke(
+            x + (Math.random() - 0.5) * 32,
+            y + (Math.random() - 0.5) * 28,
+            26 + Math.random() * 24,
+            primaryRgb
+          );
+        }
+
+        const scaleFactor = Math.max(0.56, Math.min(1.12, minViewportDim / 680)) * power;
+        const available = Math.max(40, MAX_PARTICLES() - particles.length);
+
+        if (type === 'heart') {
+          const count = Math.min(available, 110);
+          for (let i = 0; i < count; i++) {
+            const t = (Math.PI * 2 * i) / count;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            const speed = 0.22 * scaleFactor * (0.95 + Math.random() * 0.1);
+            particles.push({
+              x, y,
+              vx: hx * speed,
+              vy: hy * speed,
+              gravity: 0.022,
+              drag: 0.968,
+              life: 0,
+              maxLife: 118 + Math.random() * 34,
+              size: 2.2,
+              core: coreRgb,
+              color: primaryRgb,
+              tailColor: tailRgb,
+              trail: [],
+              maxTrail: 6,
+              twinkle: Math.random() > 0.4,
+              crackle: false
+            });
+          }
+          return;
+        }
+
+        if (type === 'ring') {
+          const count = Math.min(available, 76);
+          const tilt = (Math.random() - 0.5) * 0.65;
+          const squash = 0.35 + Math.random() * 0.3;
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count;
+            const rx = Math.cos(angle) * 4.9 * scaleFactor;
+            const ry = Math.sin(angle) * 4.9 * squash * scaleFactor;
+            particles.push({
+              x, y,
+              vx: rx * Math.cos(tilt) - ry * Math.sin(tilt),
+              vy: rx * Math.sin(tilt) + ry * Math.cos(tilt),
+              gravity: 0.036,
+              drag: 0.965,
+              life: 0,
+              maxLife: 92 + Math.random() * 24,
+              size: 2.1,
+              core: coreRgb,
+              color: primaryRgb,
+              tailColor: tailRgb,
+              trail: [],
+              maxTrail: 6,
+              twinkle: true,
+              crackle: i % 10 === 0,
+              crackled: false
+            });
+          }
+          return;
+        }
+
+        let count = 95;
+        let speedBase = 4.6;
+        let drag = 0.966;
+        let gravity = 0.042;
+        let maxLifeBase = 98;
+        let maxTrail = W < 640 ? 6 : 9;
+
+        if (type === 'kamuro' || type === 'willow') {
+          count = W < 640 ? 85 : 130;
+          speedBase = type === 'kamuro' ? 4.9 : 3.9;
+          drag = 0.958;
+          gravity = 0.056;
+          maxLifeBase = 140;
+          maxTrail = W < 640 ? 9 : 13;
+        } else if (type === 'peony') {
+          count = W < 640 ? 78 : 115;
+          speedBase = 5.4;
+          drag = 0.972;
+          gravity = 0.034;
+          maxLifeBase = 86;
+          maxTrail = 4;
+        } else if (type === 'strobe') {
+          count = W < 640 ? 72 : 108;
+          speedBase = 4.8;
+          drag = 0.964;
+          gravity = 0.04;
+          maxLifeBase = 122;
+          maxTrail = 6;
+        }
+
+        const actualCount = Math.min(available, count);
+        for (let i = 0; i < actualCount; i++) {
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const radialShell = 0.65 + Math.random() * 0.45;
+          const spd = speedBase * scaleFactor * radialShell;
+
+          const pColor = type === 'kamuro' ? hexToRgb('#F6CE70') : primaryRgb;
+          const tColor = type === 'kamuro' ? hexToRgb('#BA7922') : tailRgb;
+
+          particles.push({
+            x, y,
+            vx: Math.sin(phi) * Math.cos(theta) * spd,
+            vy: Math.sin(phi) * Math.sin(theta) * spd,
+            gravity: gravity * (0.9 + Math.random() * 0.2),
+            drag: drag - Math.random() * 0.008,
+            life: 0,
+            maxLife: maxLifeBase + Math.random() * 44,
+            size: (type === 'kamuro' ? 1.85 : 1.7) + Math.random() * 1.15,
+            core: coreRgb,
+            color: pColor,
+            tailColor: tColor,
+            trail: [],
+            maxTrail,
+            twinkle: type === 'strobe' || type === 'kamuro' || Math.random() > 0.62,
+            crackle: (type === 'chrysanthemum' || type === 'strobe') && Math.random() > 0.87,
+            crackled: false
+          });
+        }
+
+        // Inti lapisan dalam warna kontras
+        if (type === 'chrysanthemum' || type === 'kamuro') {
+          const innerPal = pickPalette();
+          const innerRgb = hexToRgb(innerPal[1]);
+          const innerCount = Math.min(28, Math.max(0, MAX_PARTICLES() - particles.length));
+          for (let i = 0; i < innerCount; i++) {
+            const a = (Math.PI * 2 * i) / innerCount + Math.random() * 0.2;
+            const spd = (1.6 + Math.random() * 1.2) * scaleFactor;
+            particles.push({
+              x, y,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd,
+              gravity: 0.032,
+              drag: 0.96,
+              life: 0,
+              maxLife: 70 + Math.random() * 26,
+              size: 1.6,
+              core: { r: 255, g: 252, b: 240 },
+              color: innerRgb,
+              tailColor: innerRgb,
+              trail: [],
+              maxTrail: 4,
+              twinkle: true,
+              crackle: false
+            });
+          }
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 6. RENDER LOOP LANGIT, REFLEKSI AIR, & KEMBANG API
+       * ------------------------------------------------------------------ */
+      let lastFrameTime = 0;
+
+      function renderSkyFrame(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(1.8, (now - lastFrameTime) / 16.6667);
+        lastFrameTime = now;
+
+        // Micro camera shake lembut saat ledakan besar
+        if (shakeIntensity > 0.05 && !prefersReducedMotion) {
+          const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+          const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+          canvasWrapper.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0)`;
+          shakeIntensity *= Math.pow(0.84, dt);
+        } else {
+          shakeIntensity = 0;
+          canvasWrapper.style.transform = '';
+        }
+
+        // 1. Gradasi langit malam velvet
+        const skyGrad = skyCtx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#02040A');
+        skyGrad.addColorStop(0.55, '#070C1A');
+        skyGrad.addColorStop(0.86, '#10182B');
+        skyGrad.addColorStop(1, '#192238');
+        skyCtx.globalCompositeOperation = 'source-over';
+        skyCtx.fillStyle = skyGrad;
+        skyCtx.fillRect(0, 0, W, horizonY + 2);
+
+        // 2. Permukaan air gelap tenang di bawah cakrawala
+        const waterGrad = skyCtx.createLinearGradient(0, horizonY, 0, H);
+        waterGrad.addColorStop(0, '#0C1322');
+        waterGrad.addColorStop(0.45, '#050812');
+        waterGrad.addColorStop(1, '#020308');
+        skyCtx.fillStyle = waterGrad;
+        skyCtx.fillRect(0, horizonY, W, H - horizonY);
+
+        // 3. Bintang malam berkelip
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = 0.7 + Math.sin(now * 0.0018 * (s.speed * 50) + s.phase) * 0.3;
+          skyCtx.globalAlpha = s.baseAlpha * tw;
+          skyCtx.fillStyle = s.tint;
+          skyCtx.beginPath();
+          skyCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          skyCtx.fill();
+        }
+        skyCtx.globalAlpha = 1;
+
+        // 4. Kilatan atmosferik langit & pantulan air
+        skyCtx.globalCompositeOperation = 'lighter';
+        for (let i = flashes.length - 1; i >= 0; i--) {
+          const f = flashes[i];
+          const grad = skyCtx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+          grad.addColorStop(0, `rgba(${f.r}, ${f.g}, ${f.b}, ${f.alpha})`);
+          grad.addColorStop(0.45, `rgba(${f.r}, ${f.g}, ${f.b}, ${f.alpha * 0.32})`);
+          grad.addColorStop(1, `rgba(${f.r}, ${f.g}, ${f.b}, 0)`);
+          skyCtx.fillStyle = grad;
+          skyCtx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
+
+          const wGrad = skyCtx.createRadialGradient(
+            f.x, horizonY + (H - horizonY) * 0.16, 4,
+            f.x, horizonY + (H - horizonY) * 0.25, Math.max(10, f.radius * 0.65)
+          );
+          wGrad.addColorStop(0, `rgba(${f.r}, ${f.g}, ${f.b}, ${f.alpha * 0.42})`);
+          wGrad.addColorStop(1, `rgba(${f.r}, ${f.g}, ${f.b}, 0)`);
+          skyCtx.fillStyle = wGrad;
+          skyCtx.fillRect(0, horizonY, W, H - horizonY);
+
+          f.alpha *= Math.pow(0.89, dt);
+          if (f.alpha < 0.008) flashes.splice(i, 1);
+        }
+
+        // 5. Asap tipis yang memantulkan warna ledakan
+        skyCtx.globalCompositeOperation = 'screen';
+        for (let i = smokePuffs.length - 1; i >= 0; i--) {
+          const sm = smokePuffs[i];
+          sm.x += sm.vx * dt;
+          sm.y += sm.vy * dt;
+          sm.r += sm.grow * dt;
+          sm.alpha *= Math.pow(0.986, dt);
+
+          const smGrad = skyCtx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.r);
+          smGrad.addColorStop(0, `rgba(${Math.round(sm.rCol)}, ${Math.round(sm.gCol)}, ${Math.round(sm.bCol)}, ${sm.alpha})`);
+          smGrad.addColorStop(1, 'rgba(30, 38, 56, 0)');
+          skyCtx.fillStyle = smGrad;
+          skyCtx.beginPath();
+          skyCtx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+          skyCtx.fill();
+
+          if (sm.alpha < 0.006) smokePuffs.splice(i, 1);
+        }
+
+        // 6. Siluet kota & jendela hangat di tepi air
+        skyCtx.globalCompositeOperation = 'source-over';
+        skyCtx.fillStyle = '#04070E';
+        for (let i = 0; i < skylineBuildings.length; i++) {
+          const b = skylineBuildings[i];
+          skyCtx.fillRect(b.x, horizonY - b.h, b.w, b.h + 2);
+          if (b.spire) {
+            skyCtx.fillRect(b.x + b.w / 2 - 0.8, horizonY - b.h - 14, 1.6, 14);
+          }
+          for (let j = 0; j < b.windows.length; j++) {
+            const win = b.windows[j];
+            skyCtx.fillStyle = win.warm ? 'rgba(244, 214, 142, 0.34)' : 'rgba(180, 206, 238, 0.2)';
+            skyCtx.fillRect(b.x + win.ox, horizonY - b.h + win.oy, 2, 2.5);
+          }
+          skyCtx.fillStyle = '#04070E';
+        }
+
+        const shoreGlow = skyCtx.createLinearGradient(0, horizonY - 1, 0, horizonY + 3);
+        shoreGlow.addColorStop(0, 'rgba(242, 215, 148, 0)');
+        shoreGlow.addColorStop(0.5, 'rgba(242, 215, 148, 0.16)');
+        shoreGlow.addColorStop(1, 'rgba(242, 215, 148, 0)');
+        skyCtx.fillStyle = shoreGlow;
+        skyCtx.fillRect(0, horizonY - 1, W, 4);
+
+        // 7. Roket kembang api yang sedang meluncur naik
+        skyCtx.globalCompositeOperation = 'lighter';
+        for (let i = shells.length - 1; i >= 0; i--) {
+          const sh = shells[i];
+          sh.trail.push({ x: sh.x, y: sh.y });
+          if (sh.trail.length > 10) sh.trail.shift();
+
+          sh.x += (sh.vx + Math.sin(sh.age * 0.25 + sh.wobblePhase) * 0.25) * dt;
+          sh.y += sh.vy * dt;
+          sh.vy += sh.gravity * dt;
+          sh.age += dt;
+
+          if (sh.trail.length > 1) {
+            skyCtx.beginPath();
+            skyCtx.moveTo(sh.trail[0].x, sh.trail[0].y);
+            for (let t = 1; t < sh.trail.length; t++) {
+              skyCtx.lineTo(sh.trail[t].x, sh.trail[t].y);
+            }
+            skyCtx.strokeStyle = 'rgba(255, 218, 145, 0.55)';
+            skyCtx.lineWidth = 1.6;
+            skyCtx.stroke();
+          }
+
+          const rGlow = skyCtx.createRadialGradient(sh.x, sh.y, 0, sh.x, sh.y, 8);
+          rGlow.addColorStop(0, 'rgba(255, 250, 232, 0.95)');
+          rGlow.addColorStop(0.4, 'rgba(255, 198, 102, 0.45)');
+          rGlow.addColorStop(1, 'rgba(255, 198, 102, 0)');
+          skyCtx.fillStyle = rGlow;
+          skyCtx.beginPath();
+          skyCtx.arc(sh.x, sh.y, 8, 0, Math.PI * 2);
+          skyCtx.fill();
+
+          if (sh.age >= sh.fuseTime || sh.vy > 0.35) {
+            detonateShell(sh);
+            shells.splice(i, 1);
+          }
+        }
+
+        // 8. Partikel ledakan bintang dengan ekor pijar & pantulan air
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > p.maxTrail) p.trail.shift();
+
+          p.vx *= Math.pow(p.drag, dt);
+          p.vy *= Math.pow(p.drag, dt);
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life += dt;
+
+          const progress = p.life / p.maxLife;
+          if (progress >= 1 || p.y > horizonY + 4) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          if (p.crackle && !p.crackled && progress > 0.68 && Math.random() > 0.6) {
+            p.crackled = true;
+            if (Math.random() > 0.62) SoundEngine.playCrackle();
+            if (particles.length < MAX_PARTICLES()) {
+              for (let c = 0; c < 4; c++) {
+                const ca = Math.random() * Math.PI * 2;
+                const cs = 0.8 + Math.random() * 1.4;
+                particles.push({
+                  x: p.x,
+                  y: p.y,
+                  vx: Math.cos(ca) * cs,
+                  vy: Math.sin(ca) * cs,
+                  gravity: 0.05,
+                  drag: 0.92,
+                  life: 0,
+                  maxLife: 18 + Math.random() * 12,
+                  size: 1.5,
+                  core: { r: 255, g: 252, b: 235 },
+                  color: { r: 255, g: 215, b: 140 },
+                  tailColor: { r: 220, g: 130, b: 60 },
+                  trail: [],
+                  maxTrail: 2,
+                  twinkle: true,
+                  crackle: false
+                });
+              }
+            }
+          }
+
+          let alpha = Math.pow(1 - progress, 1.45);
+          if (p.twinkle && progress > 0.42) {
+            alpha *= 0.42 + Math.random() * 0.72;
+          }
+
+          const rCol = Math.round(progress < 0.18 ? p.core.r : progress < 0.65 ? p.color.r : p.tailColor.r);
+          const gCol = Math.round(progress < 0.18 ? p.core.g : progress < 0.65 ? p.color.g : p.tailColor.g);
+          const bCol = Math.round(progress < 0.18 ? p.core.b : progress < 0.65 ? p.color.b : p.tailColor.b);
+
+          if (p.trail.length > 1) {
+            const last = p.trail[p.trail.length - 1];
+            const first = p.trail[0];
+            const tailGrad = skyCtx.createLinearGradient(first.x, first.y, last.x, last.y);
+            tailGrad.addColorStop(0, `rgba(${p.tailColor.r}, ${p.tailColor.g}, ${p.tailColor.b}, 0)`);
+            tailGrad.addColorStop(1, `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha * 0.85})`);
+            skyCtx.beginPath();
+            skyCtx.moveTo(first.x, first.y);
+            for (let t = 1; t < p.trail.length; t++) {
+              skyCtx.lineTo(p.trail[t].x, p.trail[t].y);
+            }
+            skyCtx.strokeStyle = tailGrad;
+            skyCtx.lineWidth = Math.max(0.65, p.size * (1 - progress * 0.5));
+            skyCtx.lineCap = 'round';
+            skyCtx.stroke();
+          }
+
+          skyCtx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${Math.min(1, alpha * 1.15)})`;
+          skyCtx.beginPath();
+          skyCtx.arc(p.x, p.y, p.size * (0.65 + (1 - progress) * 0.45), 0, Math.PI * 2);
+          skyCtx.fill();
+
+          if (i % 4 === 0 && alpha > 0.28) {
+            const distAbove = horizonY - p.y;
+            const reflY = horizonY + distAbove * 0.16;
+            if (reflY > horizonY && reflY < H) {
+              skyCtx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha * 0.14})`;
+              skyCtx.fillRect(p.x - 1, reflY, 2 + Math.sin(now * 0.01 + p.x) * 1.4, 2.2);
+            }
+          }
+        }
+
+        skyCtx.globalCompositeOperation = 'source-over';
+        renderFuseScene(dt, now);
+        window.requestAnimationFrame(renderSkyFrame);
+      }
+
+      /* ------------------------------------------------------------------
+       * 7. SCENE SUMBU KEMBANG API REALISTIS (BRAIDED FUSE + SPARKS)
+       * ------------------------------------------------------------------ */
+      let fuseProgress = 0; // 0 = ujung kiri, 1 = masuk tabung mortar 2027
+      let fuseSparks = [];
+      let fuseSmoke = [];
+      let fusePoints = [];
+      let mortarPos = { x: 0, y: 0 };
+      let mortarScale = 1;
+      let matchDragging = false;
+      let matchCoords = { x: 0, y: 0 };
+
+      function computeFuseGeometry() {
+        const cx = W / 2;
+        const headerRect = fuseHeader ? fuseHeader.getBoundingClientRect() : null;
+        const footerRect = fuseFooter ? fuseFooter.getBoundingClientRect() : null;
+
+        const topSafe = headerRect && headerRect.height > 0 ? headerRect.bottom + 18 : H * 0.28;
+        const bottomSafe = footerRect && footerRect.height > 0 ? footerRect.top - 16 : H * 0.8;
+        const freeH = Math.max(96, bottomSafe - topSafe);
+
+        const maxScale = H < 500 ? 0.82 : 1.04;
+        mortarScale = Math.max(0.66, Math.min(maxScale, Math.min(W / 420, freeH / 165)));
+
+        const baseY = topSafe + freeH * 0.6;
+        const sidePad = Math.max(46, Math.min(72, W * 0.14));
+        const halfSpan = Math.min(W < 640 ? W * 0.31 : 195, (W - sidePad * 2) * 0.5);
+
+        mortarPos = {
+          x: Math.min(W - sidePad, Math.max(cx + 36, cx + halfSpan * 0.72)),
+          y: Math.min(bottomSafe - 44 * mortarScale, Math.max(topSafe + 48 * mortarScale, baseY))
+        };
+
+        const startX = Math.max(sidePad, Math.min(mortarPos.x - 105 * mortarScale, cx - halfSpan));
+        const startY = mortarPos.y + 4 * mortarScale;
+        const curveLift = Math.min(freeH * 0.36, W < 640 ? 44 : 66);
+        const curveDip = Math.min(freeH * 0.22, W < 640 ? 28 : 42);
+        const c1x = startX + (mortarPos.x - startX) * 0.32;
+        const c1y = mortarPos.y - curveLift;
+        const c2x = startX + (mortarPos.x - startX) * 0.72;
+        const c2y = mortarPos.y + curveDip;
+        const endX = mortarPos.x;
+        const endY = mortarPos.y - 42 * mortarScale;
+
+        fusePoints = [];
+        const samples = 120;
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const inv = 1 - t;
+          const x = inv ** 3 * startX + 3 * inv ** 2 * t * c1x + 3 * inv * t ** 2 * c2x + t ** 3 * endX;
+          const y = inv ** 3 * startY + 3 * inv ** 2 * t * c1y + 3 * inv * t ** 2 * c2y + t ** 3 * endY;
+          fusePoints.push({ x, y });
+        }
+
+        if (!matchDragging && stageMode === 'fuse') {
+          const padX = Math.max(38, 34 * mortarScale);
+          matchCoords.x = Math.max(padX, startX - (W < 640 ? 24 : 42) * mortarScale);
+          matchCoords.y = Math.max(topSafe + 20, Math.min(bottomSafe - 24, startY - 6 * mortarScale));
+          syncMatchHandleDOM();
+        }
+      }
+
+      function syncMatchHandleDOM() {
+        if (!matchHandle) return;
+        matchHandle.style.left = `${matchCoords.x}px`;
+        matchHandle.style.top = `${matchCoords.y}px`;
+      }
+
+      function getPointOnFuse(progress) {
+        const idx = Math.max(0, Math.min(fusePoints.length - 1, Math.floor(progress * (fusePoints.length - 1))));
+        return fusePoints[idx] || { x: W / 2, y: H * 0.65 };
+      }
+
+      function igniteFuse() {
+        if (stageMode !== 'fuse') return;
+        SoundEngine.init();
+        SoundEngine.playMatchStrike();
+        SoundEngine.startFuseSizzle();
+        tryStartOptionalMusic();
+
+        stageMode = 'burning';
+        fuseProgress = 0;
+        matchHandle.style.opacity = '0';
+        matchHandle.style.pointerEvents = 'none';
+        lightFuseBtn.style.opacity = '0.25';
+        lightFuseBtn.style.pointerEvents = 'none';
+        fuseHint.textContent = 'Sumbu menyala... bersiap menyambut 2027';
+      }
+
+      // Drag korek api menuju ujung sumbu
+      matchHandle.addEventListener('pointerdown', (e) => {
+        if (stageMode !== 'fuse') return;
+        SoundEngine.init();
+        matchDragging = true;
+        try { matchHandle.setPointerCapture(e.pointerId); } catch (_) {}
+        matchHandle.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!matchDragging || stageMode !== 'fuse') return;
+        matchCoords.x = Math.max(28, Math.min(W - 28, e.clientX));
+        matchCoords.y = Math.max(28, Math.min(H - 28, e.clientY));
+        syncMatchHandleDOM();
+
+        const tip = fusePoints[0];
+        if (tip && Math.hypot(e.clientX - tip.x, e.clientY - tip.y) < (W < 640 ? 58 : 66)) {
+          matchDragging = false;
+          igniteFuse();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!matchDragging) return;
+        matchDragging = false;
+        matchHandle.style.cursor = 'grab';
+        if (stageMode === 'fuse' && fusePoints[0]) {
+          const dist = Math.hypot(matchCoords.x - fusePoints[0].x, matchCoords.y - fusePoints[0].y);
+          if (dist < 82) {
+            igniteFuse();
+          } else {
+            computeFuseGeometry();
+          }
+        }
+      });
+
+      window.addEventListener('pointercancel', () => {
+        if (!matchDragging) return;
+        matchDragging = false;
+        matchHandle.style.cursor = 'grab';
+        if (stageMode === 'fuse') computeFuseGeometry();
+      });
+
+      lightFuseBtn.addEventListener('click', igniteFuse);
+
+      function renderFuseScene(dt, now) {
+        fuseCtx.clearRect(0, 0, W, H);
+        if (stageMode !== 'fuse' && stageMode !== 'burning') return;
+        if (fusePoints.length < 2) return;
+
+        // Bayangan pijak lembut di bawah tabung mortar
+        const groundY = mortarPos.y + 42 * mortarScale;
+        const padGrad = fuseCtx.createRadialGradient(
+          mortarPos.x, groundY, 4 * mortarScale,
+          mortarPos.x, groundY, 72 * mortarScale
+        );
+        padGrad.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+        padGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        fuseCtx.fillStyle = padGrad;
+        fuseCtx.beginPath();
+        fuseCtx.ellipse(mortarPos.x, groundY, 64 * mortarScale, 12 * mortarScale, 0, 0, Math.PI * 2);
+        fuseCtx.fill();
+
+        // Bagian sumbu yang BELUM terbakar
+        const startIdx = Math.floor(fuseProgress * (fusePoints.length - 1));
+        if (startIdx < fusePoints.length - 1) {
+          fuseCtx.save();
+          fuseCtx.lineCap = 'round';
+          fuseCtx.lineJoin = 'round';
+          fuseCtx.beginPath();
+          fuseCtx.moveTo(fusePoints[startIdx].x, fusePoints[startIdx].y);
+          for (let i = startIdx + 1; i < fusePoints.length; i++) {
+            fuseCtx.lineTo(fusePoints[i].x, fusePoints[i].y);
+          }
+          fuseCtx.strokeStyle = '#6A6355';
+          fuseCtx.lineWidth = 5.5 * mortarScale;
+          fuseCtx.stroke();
+
+          fuseCtx.strokeStyle = '#C7B89B';
+          fuseCtx.lineWidth = 2.6 * mortarScale;
+          fuseCtx.setLineDash([4, 5]);
+          fuseCtx.stroke();
+          fuseCtx.restore();
+        }
+
+        // Bekas abu tipis di belakang bara sumbu
+        if (startIdx > 2) {
+          fuseCtx.save();
+          fuseCtx.beginPath();
+          const ashStart = Math.max(0, startIdx - 16);
+          fuseCtx.moveTo(fusePoints[ashStart].x, fusePoints[ashStart].y);
+          for (let i = ashStart + 1; i <= startIdx; i++) {
+            fuseCtx.lineTo(fusePoints[i].x, fusePoints[i].y + (startIdx - i) * 0.22);
+          }
+          fuseCtx.strokeStyle = 'rgba(28, 24, 22, 0.8)';
+          fuseCtx.lineWidth = 3.2 * mortarScale;
+          fuseCtx.stroke();
+          fuseCtx.restore();
+        }
+
+        // Tabung mortar 2027 (Midnight Navy & Brass Gold)
+        const mw = 46 * mortarScale;
+        const mh = 86 * mortarScale;
+        const mx = mortarPos.x - mw / 2;
+        const my = mortarPos.y - mh / 2;
+
+        const bodyGrad = fuseCtx.createLinearGradient(mx, my, mx + mw, my);
+        bodyGrad.addColorStop(0, '#0E1526');
+        bodyGrad.addColorStop(0.28, '#23314D');
+        bodyGrad.addColorStop(0.56, '#141D33');
+        bodyGrad.addColorStop(1, '#080C17');
+        fuseCtx.fillStyle = bodyGrad;
+        fuseCtx.beginPath();
+        if (typeof fuseCtx.roundRect === 'function') {
+          fuseCtx.roundRect(mx, my, mw, mh, 5 * mortarScale);
+        } else {
+          fuseCtx.rect(mx, my, mw, mh);
+        }
+        fuseCtx.fill();
+
+        const brassGrad = fuseCtx.createLinearGradient(mx, my, mx + mw, my);
+        brassGrad.addColorStop(0, '#9E7B3B');
+        brassGrad.addColorStop(0.35, '#F5DFA4');
+        brassGrad.addColorStop(0.7, '#C9A255');
+        brassGrad.addColorStop(1, '#7A5D28');
+        fuseCtx.fillStyle = brassGrad;
+        fuseCtx.fillRect(mx - 1.5, my + 4 * mortarScale, mw + 3, 7 * mortarScale);
+        fuseCtx.fillRect(mx - 1.5, my + mh - 12 * mortarScale, mw + 3, 6 * mortarScale);
+
+        fuseCtx.fillStyle = '#F2D794';
+        fuseCtx.font = `700 ${Math.round(11 * mortarScale)}px "Syne", sans-serif`;
+        fuseCtx.textAlign = 'center';
+        fuseCtx.textBaseline = 'middle';
+        fuseCtx.fillText(CONFIG.yearLabel, mortarPos.x, mortarPos.y + 3 * mortarScale);
+
+        fuseCtx.fillStyle = '#070A13';
+        fuseCtx.beginPath();
+        fuseCtx.ellipse(mortarPos.x, my + 4 * mortarScale, mw / 2, 4.5 * mortarScale, 0, 0, Math.PI * 2);
+        fuseCtx.fill();
+
+        // State menunggu: pendaran lembut di ujung sumbu
+        if (stageMode === 'fuse') {
+          const tip = fusePoints[0];
+          const pulse = 0.55 + Math.sin(now * 0.0045) * 0.35;
+          const ringR = (10 + Math.sin(now * 0.0045) * 4) * mortarScale;
+
+          const halo = fuseCtx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, ringR * 2);
+          halo.addColorStop(0, `rgba(242, 215, 148, ${0.42 * pulse})`);
+          halo.addColorStop(1, 'rgba(242, 215, 148, 0)');
+          fuseCtx.fillStyle = halo;
+          fuseCtx.beginPath();
+          fuseCtx.arc(tip.x, tip.y, ringR * 2, 0, Math.PI * 2);
+          fuseCtx.fill();
+
+          fuseCtx.strokeStyle = `rgba(242, 215, 148, ${0.65 * pulse})`;
+          fuseCtx.lineWidth = 1.3;
+          fuseCtx.beginPath();
+          fuseCtx.arc(tip.x, tip.y, ringR, 0, Math.PI * 2);
+          fuseCtx.stroke();
+          return;
+        }
+
+        // State terbakar: majukan sumbu, percikan gravitasi, dan kepulan asap hangat
+        fuseProgress = Math.min(1, fuseProgress + 0.0068 * dt);
+        const ember = getPointOnFuse(fuseProgress);
+
+        // Tambah percikan bara panas setiap frame
+        const sparkSpawn = W < 640 ? 4 : 6;
+        for (let i = 0; i < sparkSpawn; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (1.1 + Math.random() * 4.2) * mortarScale;
+          fuseSparks.push({
+            x: ember.x,
+            y: ember.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 0.8,
+            life: 0,
+            maxLife: 16 + Math.random() * 24,
+            size: (0.9 + Math.random() * 1.6) * mortarScale,
+            hot: Math.random() > 0.35
+          });
+        }
+
+        // Tambah asap tipis hangat
+        if (Math.random() > 0.45 && fuseSmoke.length < 40) {
+          fuseSmoke.push({
+            x: ember.x + (Math.random() - 0.5) * 6,
+            y: ember.y - 4,
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: -0.7 - Math.random() * 0.7,
+            r: (6 + Math.random() * 7) * mortarScale,
+            alpha: 0.24
+          });
+        }
+
+        // Gambar asap sumbu
+        for (let i = fuseSmoke.length - 1; i >= 0; i--) {
+          const sm = fuseSmoke[i];
+          sm.x += sm.vx * dt;
+          sm.y += sm.vy * dt;
+          sm.r += 0.28 * dt;
+          sm.alpha *= Math.pow(0.955, dt);
+          const sg = fuseCtx.createRadialGradient(sm.x, sm.y, 0, sm.x, sm.y, sm.r);
+          sg.addColorStop(0, `rgba(210, 198, 178, ${sm.alpha})`);
+          sg.addColorStop(1, 'rgba(210, 198, 178, 0)');
+          fuseCtx.fillStyle = sg;
+          fuseCtx.beginPath();
+          fuseCtx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+          fuseCtx.fill();
+          if (sm.alpha < 0.01) fuseSmoke.splice(i, 1);
+        }
+
+        // Gambar percikan bara dengan garis ekor pendek
+        fuseCtx.save();
+        fuseCtx.globalCompositeOperation = 'lighter';
+        for (let i = fuseSparks.length - 1; i >= 0; i--) {
+          const sp = fuseSparks[i];
+          const px = sp.x;
+          const py = sp.y;
+          sp.vy += 0.16 * dt;
+          sp.vx *= Math.pow(0.97, dt);
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.life += dt;
+          const p = sp.life / sp.maxLife;
+          if (p >= 1) {
+            fuseSparks.splice(i, 1);
+            continue;
+          }
+          fuseCtx.strokeStyle = sp.hot
+            ? `rgba(255, 240, 185, ${1 - p})`
+            : `rgba(245, 165, 72, ${1 - p})`;
+          fuseCtx.lineWidth = sp.size;
+          fuseCtx.lineCap = 'round';
+          fuseCtx.beginPath();
+          fuseCtx.moveTo(px, py);
+          fuseCtx.lineTo(sp.x, sp.y);
+          fuseCtx.stroke();
+        }
+
+        // Inti pijar terang di titik pembakaran sumbu
+        const emberGlow = fuseCtx.createRadialGradient(ember.x, ember.y, 0, ember.x, ember.y, 26 * mortarScale);
+        emberGlow.addColorStop(0, 'rgba(255, 255, 240, 1)');
+        emberGlow.addColorStop(0.28, 'rgba(255, 210, 115, 0.85)');
+        emberGlow.addColorStop(0.65, 'rgba(235, 120, 42, 0.32)');
+        emberGlow.addColorStop(1, 'rgba(235, 120, 42, 0)');
+        fuseCtx.fillStyle = emberGlow;
+        fuseCtx.beginPath();
+        fuseCtx.arc(ember.x, ember.y, 26 * mortarScale, 0, Math.PI * 2);
+        fuseCtx.fill();
+        fuseCtx.restore();
+
+        // Sumbu masuk tabung mortar → masuk countdown 3 · 2 · 1 · 2027
+        if (fuseProgress >= 1) {
+          SoundEngine.stopFuseSizzle();
+          triggerCountdown();
+        }
+      }
+
+      /* ------------------------------------------------------------------
+       * 8. COUNTDOWN 3 · 2 · 1 · 2027, SALVO, & SHOW OTOMATIS
+       * ------------------------------------------------------------------ */
+      function setCountdownDisplay(numText, subText, isFinal = false) {
+        countdownSub.textContent = subText;
+        countdownText.textContent = numText;
+        countdownText.classList.remove('count-pop', 'text-champagne', 'text-ivory');
+        void countdownText.offsetWidth;
+        countdownText.classList.add('count-pop', isFinal ? 'text-champagne' : 'text-ivory');
+      }
+
+      function triggerCountdown() {
+        clearCountdownTimers();
+        stageMode = 'countdown';
+        fuseHeader.style.opacity = '0';
+        fuseFooter.style.opacity = '0';
+        fuseStage.classList.add('is-hidden');
+        countdownOverlay.classList.add('is-visible');
+
+        // Semburan pembuka kecil dari arah tabung mortar
+        launchShell(W * 0.5, H * 0.3, {
+          startX: mortarPos.x,
+          palette: CONFIG.palettes[0],
+          type: 'peony',
+          power: 0.9,
+          flightFrames: 34
+        });
+
+        setCountdownDisplay('3', '23:59:57 WIB');
+        SoundEngine.playTick(false);
+
+        countdownTimers.push(setTimeout(() => {
+          setCountdownDisplay('2', '23:59:58 WIB');
+          SoundEngine.playTick(false);
+          launchShell(W * 0.3, H * 0.28, {
+            palette: CONFIG.palettes[2],
+            type: 'strobe',
+            power: 0.88,
+            flightFrames: 36
+          });
+        }, 900));
+
+        countdownTimers.push(setTimeout(() => {
+          setCountdownDisplay('1', '23:59:59 WIB');
+          SoundEngine.playTick(false);
+          launchShell(W * 0.7, H * 0.28, {
+            palette: CONFIG.palettes[3],
+            type: 'ring',
+            power: 0.95,
+            flightFrames: 36
+          });
+        }, 1800));
+
+        countdownTimers.push(setTimeout(() => {
+          setCountdownDisplay('2027', '00:00:00 WIB · HAPPY NEW YEAR', true);
+          SoundEngine.playTick(true);
+          triggerSalvo(5);
+        }, 2700));
+
+        countdownTimers.push(setTimeout(() => {
+          launchOpeningSequence();
+        }, 4200));
+      }
+
+      function triggerSalvo(count = 4) {
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            const x = W * (0.16 + (i / Math.max(1, count - 1)) * 0.68) + (Math.random() - 0.5) * 40;
+            const y = H * (0.18 + Math.random() * 0.19);
+            const types = ['kamuro', 'heart', 'chrysanthemum', 'willow', 'ring'];
+            const type = i === Math.floor(count / 2) ? 'kamuro' : types[i % types.length];
+            const pal = type === 'heart' ? CONFIG.palettes[2] : CONFIG.palettes[i % CONFIG.palettes.length];
+            launchShell(x, y, {
+              type,
+              palette: pal,
+              power: 1.05 + Math.random() * 0.3,
+              flightFrames: 36 + Math.random() * 14
+            });
+          }, i * 240);
+        }
+      }
+
+      function scheduleNextAutoShell(delayMs) {
+        clearTimeout(autoLaunchTimer);
+        if (stageMode !== 'show' || !autoFireworks) return;
+        const wait = delayMs !== undefined ? delayMs : (1500 + Math.random() * 1800);
+        autoLaunchTimer = setTimeout(() => {
+          if (stageMode === 'show' && autoFireworks && !document.hidden) {
+            const x = W * (0.15 + Math.random() * 0.7);
+            const y = H * (0.14 + Math.random() * 0.28);
+            launchShell(x, y, { power: 0.82 + Math.random() * 0.42 });
+          }
+          scheduleNextAutoShell();
+        }, wait);
+      }
+
+      function startGrandFinale() {
+        clearInterval(finaleInterval);
+        let rounds = 0;
+        showToast('Grand Finale untuk Gerardo — selamat tahun baru 2027!');
+        triggerSalvo(5);
+        finaleInterval = setInterval(() => {
+          rounds += 1;
+          const x = W * (0.14 + Math.random() * 0.72);
+          const y = H * (0.15 + Math.random() * 0.26);
+          launchShell(x, y, {
+            type: rounds % 3 === 0 ? 'kamuro' : undefined,
+            power: 1.05 + Math.random() * 0.32,
+            flightFrames: 34 + Math.random() * 12
+          });
+          if (rounds >= 10) {
+            clearInterval(finaleInterval);
+            setTimeout(() => {
+              launchShell(W * 0.5, H * 0.24, {
+                type: 'heart',
+                palette: CONFIG.palettes[2],
+                power: 1.32,
+                flightFrames: 42
+              });
+              launchShell(W * 0.32, H * 0.22, {
+                type: 'kamuro',
+                palette: CONFIG.palettes[0],
+                power: 1.25,
+                flightFrames: 38
+              });
+              launchShell(W * 0.68, H * 0.22, {
+                type: 'kamuro',
+                palette: CONFIG.palettes[0],
+                power: 1.25,
+                flightFrames: 40
+              });
+            }, 380);
+          }
+        }, 320);
+      }
+
+      function launchOpeningSequence() {
+        countdownOverlay.classList.remove('is-visible');
+        stageMode = 'show';
+        body.classList.remove('overflow-hidden');
+
+        topNav.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+        if (bottomDock) bottomDock.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+        mainExperience.classList.remove('opacity-0', 'pointer-events-none');
+        mainExperience.classList.add('opacity-100');
+
+        // Tembak pasangan heart & kamuro pembuka di langit bebas atas hero
+        setTimeout(() => {
+          launchShell(W * 0.5, H * 0.23, {
+            type: 'heart',
+            palette: CONFIG.palettes[2],
+            power: 1.18,
+            flightFrames: 42
+          });
+        }, 280);
+
+        scheduleNextAutoShell(1900);
+      }
+
+      // Tap / klik di ruang langit kosong mana saja untuk meluncurkan kembang api manual
+      document.addEventListener('pointerdown', (e) => {
+        if (stageMode !== 'show') return;
+        const target = e.target;
+        if (
+          target &&
+          typeof target.closest === 'function' &&
+          target.closest('button, a, input, textarea, label, form, header, nav, .cinema-panel')
+        ) {
+          return;
+        }
+        SoundEngine.init();
+        const aimY = Math.max(H * 0.1, Math.min(horizonY - 40, e.clientY));
+        launchShell(e.clientX, aimY, {
+          power: 0.92 + Math.random() * 0.36,
+          flightFrames: 34 + Math.random() * 10
+        });
+      });
+
+      document.getElementById('top-finale-btn').addEventListener('click', () => {
+        SoundEngine.init();
+        startGrandFinale();
+      });
+
+      document.getElementById('hero-salvo-btn').addEventListener('click', () => {
+        SoundEngine.init();
+        triggerSalvo(5);
+      });
+
+      /* ------------------------------------------------------------------
+       * 9. REVEAL SCROLL, DOCK OBSERVER, DECK, BENTO, SHUTTER, & TICKET
+       * ------------------------------------------------------------------ */
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+      );
+      document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+
+      const CHAPTER_META = {
+        hero: { code: 'CH.01', name: 'Sky' },
+        chapters: { code: 'CH.02', name: 'Deck' },
+        letter: { code: 'CH.03', name: 'Note' },
+        postcard: { code: 'CH.04', name: 'Pass' }
+      };
+
+      const dockLinks = document.querySelectorAll('.dock-link');
+      const sectionObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute('data-section');
+              const meta = CHAPTER_META[id];
+              if (meta && chapterCodeEl && chapterNameEl) {
+                chapterCodeEl.textContent = meta.code;
+                chapterNameEl.textContent = meta.name;
+              }
+              dockLinks.forEach((link) => {
+                link.classList.toggle('is-active', link.getAttribute('data-dock') === id);
+              });
+            }
+          });
+        },
+        { threshold: 0.35 }
+      );
+      document.querySelectorAll('[data-section]').forEach((sec) => sectionObserver.observe(sec));
+
+      // Garis progres scroll tipis di paling atas
+      window.addEventListener(
+        'scroll',
+        () => {
+          const scrollY = window.scrollY || window.pageYOffset;
+          const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+          if (scrollProgress) {
+            scrollProgress.style.width = `${Math.max(0, Math.min(100, (scrollY / maxScroll) * 100))}%`;
+          }
+        },
+        { passive: true }
+      );
+
+      // Kontrol Filmstrip Horizontal Deck & Tembakan Kartu
+      const filmstripTrack = document.getElementById('filmstrip-track');
+      const deckPrev = document.getElementById('deck-prev');
+      const deckNext = document.getElementById('deck-next');
+
+      function getDeckStep() {
+        const firstCard = filmstripTrack ? filmstripTrack.querySelector('.filmstrip-card') : null;
+        return firstCard ? firstCard.getBoundingClientRect().width + 18 : 320;
+      }
+
+      if (deckPrev && filmstripTrack) {
+        deckPrev.addEventListener('click', () => {
+          filmstripTrack.scrollBy({ left: -getDeckStep(), behavior: 'smooth' });
+        });
+      }
+      if (deckNext && filmstripTrack) {
+        deckNext.addEventListener('click', () => {
+          filmstripTrack.scrollBy({ left: getDeckStep(), behavior: 'smooth' });
+        });
+      }
+
+      document.querySelectorAll('[data-chapter-burst]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          SoundEngine.init();
+          const style = btn.getAttribute('data-chapter-burst') || 'kamuro';
+          const pal = style === 'willow' || style === 'heart'
+            ? CONFIG.palettes[2]
+            : style === 'ring'
+              ? CONFIG.palettes[3]
+              : CONFIG.palettes[0];
+          launchShell(W * (0.28 + Math.random() * 0.44), H * (0.18 + Math.random() * 0.14), {
+            type: style,
+            palette: pal,
+            power: 1.15,
+            flightFrames: 40
+          });
+        });
+      });
+
+      // 2x2 Bento Star Signals
+      const starNodes = document.querySelectorAll('.star-node');
+      const starTitle = document.getElementById('star-title');
+      const starQuote = document.getElementById('star-quote');
+      starNodes.forEach((node) => {
+        node.addEventListener('click', () => {
+          SoundEngine.init();
+          const idx = parseInt(node.getAttribute('data-star'), 10);
+          const data = CONFIG.stars[idx];
+          if (!data) return;
+
+          starNodes.forEach((n) => n.classList.remove('is-active'));
+          node.classList.add('is-active');
+
+          starQuote.style.opacity = '0';
+          setTimeout(() => {
+            starTitle.textContent = data.label;
+            starQuote.textContent = data.quote;
+            starQuote.style.opacity = '1';
+          }, 160);
+
+          launchShell(W * (0.25 + idx * 0.16), H * (0.18 + Math.random() * 0.14), {
+            type: idx === 3 ? 'heart' : idx === 1 ? 'strobe' : 'peony',
+            palette: idx === 1 ? CONFIG.palettes[2] : idx === 2 ? CONFIG.palettes[3] : CONFIG.palettes[0],
+            power: 0.92,
+            flightFrames: 36
+          });
+        });
+      });
+
+      // Shutter Horizontal Pembuka Surat Dispatch
+      const dispatchShutter = document.getElementById('dispatch-shutter');
+      const dispatchOpenBtn = document.getElementById('dispatch-open-btn');
+      const dispatchContent = document.getElementById('dispatch-content');
+
+      if (dispatchOpenBtn) {
+        dispatchOpenBtn.addEventListener('click', () => {
+          if (isLetterOpened) return;
+          SoundEngine.init();
+          isLetterOpened = true;
+          dispatchShutter.classList.add('is-opened');
+          dispatchContent.classList.remove('is-locked');
+          dispatchContent.classList.add('is-open');
+
+          launchShell(W * 0.5, H * 0.24, {
+            type: 'heart',
+            palette: CONFIG.palettes[2],
+            power: 1.08,
+            flightFrames: 42
+          });
+        });
+      }
+
+      // Sky Boarding Pass: Pemilih Warna Kembang Api & Log Stamp Tag
+      let selectedWishStyle = 'kamuro';
+      const WISH_STYLES = {
+        kamuro: { type: 'kamuro', palette: CONFIG.palettes[0] },
+        heart: { type: 'heart', palette: CONFIG.palettes[2] },
+        blue: { type: 'chrysanthemum', palette: CONFIG.palettes[3] },
+        willow: { type: 'willow', palette: CONFIG.palettes[5] }
+      };
+
+      const styleChips = document.querySelectorAll('[data-wish-style]');
+      styleChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          selectedWishStyle = chip.getAttribute('data-wish-style') || 'kamuro';
+          styleChips.forEach((c) => c.classList.remove('is-selected'));
+          chip.classList.add('is-selected');
+        });
+      });
+
+      const wishForm = document.getElementById('wish-form');
+      const wishInput = document.getElementById('wish-input');
+      const wishSkyStage = document.getElementById('wish-sky-stage');
+      const wishConfirmation = document.getElementById('wish-confirmation');
+      const savedWishesWrap = document.getElementById('saved-wishes-wrap');
+      const savedWishesList = document.getElementById('saved-wishes-list');
+      const emptyWishesNote = document.getElementById('empty-wishes-note');
+      const clearWishesBtn = document.getElementById('clear-wishes-btn');
+
+      function loadWishes() {
+        try {
+          const parsed = JSON.parse(window.localStorage.getItem(WISH_STORAGE_KEY) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveWishes(list) {
+        try {
+          window.localStorage.setItem(WISH_STORAGE_KEY, JSON.stringify(list.slice(0, 6)));
+        } catch (_) {}
+      }
+
+      function renderWishes() {
+        const list = loadWishes();
+        savedWishesList.innerHTML = '';
+        if (list.length === 0) {
+          savedWishesWrap.classList.add('hidden');
+          if (emptyWishesNote) emptyWishesNote.classList.remove('hidden');
+          return;
+        }
+        if (emptyWishesNote) emptyWishesNote.classList.add('hidden');
+        list.forEach((w) => {
+          const badge = document.createElement('span');
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-midnight/90 border border-champagne/25 text-[11px] font-light text-ivory/90 break-words max-w-full';
+          badge.textContent = w;
+          savedWishesList.appendChild(badge);
+        });
+        savedWishesWrap.classList.remove('hidden');
+      }
+
+      clearWishesBtn.addEventListener('click', () => {
+        saveWishes([]);
+        renderWishes();
+        showToast('Launch log 2027 telah dibersihkan.');
+      });
+
+      wishForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = wishInput.value.trim();
+        if (!text) {
+          showToast('Tulis satu harapan singkat untuk 2027 terlebih dahulu.');
+          wishInput.focus();
+          return;
+        }
+        SoundEngine.init();
+
+        const chosen = WISH_STYLES[selectedWishStyle] || WISH_STYLES.kamuro;
+        const floater = document.createElement('p');
+        floater.textContent = text;
+        floater.className = 'wish-floater absolute left-1/2 -top-4 px-4 w-full max-w-sm break-words text-center font-display font-semibold text-base sm:text-xl text-champagne';
+        wishSkyStage.appendChild(floater);
+        setTimeout(() => floater.remove(), 3800);
+
+        launchShell(W * 0.5, H * 0.24, {
+          type: chosen.type,
+          palette: chosen.palette,
+          power: 1.28,
+          flightFrames: 42
+        });
+        setTimeout(() => {
+          launchShell(W * (0.34 + Math.random() * 0.32), H * 0.28, {
+            type: 'kamuro',
+            palette: CONFIG.palettes[0],
+            power: 0.92,
+            flightFrames: 38
+          });
+        }, 420);
+
+        saveWishes([text, ...loadWishes()]);
+        renderWishes();
+
+        wishInput.value = '';
+        wishConfirmation.textContent = 'Sent to the midnight sky — happy 2027!';
+        wishConfirmation.classList.remove('opacity-0');
+        wishConfirmation.classList.add('opacity-100');
+      });
+
+      // Kontrol Footer: Grand Finale & Replay Fuse
+      document.getElementById('finale-btn').addEventListener('click', () => {
+        SoundEngine.init();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        startGrandFinale();
+      });
+
+      document.getElementById('replay-fuse-btn').addEventListener('click', () => {
+        clearCountdownTimers();
+        clearInterval(finaleInterval);
+        clearTimeout(autoLaunchTimer);
+        SoundEngine.stopFuseSizzle();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+
+        stageMode = 'fuse';
+        fuseProgress = 0;
+        fuseSparks = [];
+        fuseSmoke = [];
+        matchDragging = false;
+        computeFuseGeometry();
+
+        body.classList.add('overflow-hidden');
+        countdownOverlay.classList.remove('is-visible');
+        topNav.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+        if (bottomDock) bottomDock.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+        mainExperience.classList.remove('opacity-100');
+        mainExperience.classList.add('opacity-0', 'pointer-events-none');
+
+        fuseHeader.style.opacity = '1';
+        fuseFooter.style.opacity = '1';
+        fuseHint.textContent = 'DRAG SPARK TO FUSE TIP // OR TAP IGNITE';
+        matchHandle.style.opacity = '1';
+        matchHandle.style.pointerEvents = 'auto';
+        lightFuseBtn.style.opacity = '1';
+        lightFuseBtn.style.pointerEvents = 'auto';
+        fuseStage.classList.remove('is-hidden');
+        window.requestAnimationFrame(computeFuseGeometry);
+      });
+
+      /* ------------------------------------------------------------------
+       * 10. RESIZE, ORIENTATION, & STARTUP PADA WINDOW LOAD
+       * ------------------------------------------------------------------ */
+      let envBuiltW = 0;
+      let envBuiltH = 0;
+      let resizeDebounce = null;
+      let hasStarted = false;
+
+      function resizeAllCanvases(forceRebuild = false) {
+        W = Math.max(1, window.innerWidth);
+        H = Math.max(1, window.innerHeight);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        skyCanvas.width = Math.floor(W * dpr);
+        skyCanvas.height = Math.floor(H * dpr);
+        skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        fuseCanvas.width = Math.floor(W * dpr);
+        fuseCanvas.height = Math.floor(H * dpr);
+        fuseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        horizonY = H * 0.855;
+        const shouldRebuild =
+          forceRebuild ||
+          envBuiltW === 0 ||
+          Math.abs(W - envBuiltW) > 12 ||
+          Math.abs(H - envBuiltH) > 130;
+
+        if (shouldRebuild) {
+          buildNightEnvironment();
+          envBuiltW = W;
+          envBuiltH = H;
+        }
+        computeFuseGeometry();
+      }
+
+      window.addEventListener('resize', () => {
+        resizeAllCanvases(false);
+        clearTimeout(resizeDebounce);
+        resizeDebounce = setTimeout(computeFuseGeometry, 120);
+      });
+
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => resizeAllCanvases(true), 220);
+      });
+
+      function startExperience() {
+        if (hasStarted) return;
+        hasStarted = true;
+        resizeAllCanvases(true);
+        renderWishes();
+        window.requestAnimationFrame(renderSkyFrame);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => {
+            if (stageMode === 'fuse') computeFuseGeometry();
+          });
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        startExperience();
+      } else {
+        window.addEventListener('load', startExperience);
+      }
+    })();
+  </script>
+</body>
+</html>
