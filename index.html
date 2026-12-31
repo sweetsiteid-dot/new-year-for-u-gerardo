@@ -385,7 +385,7 @@
 <body class="overflow-hidden bg-obsidian text-ivory antialiased">
 
   <!-- Musik latar opsional (You Are My Destiny — Paul Anka): letakkan lagu.mp3 satu folder dengan index.html -->
-  <audio id="bg-music" src="lagu.mp3" data-track="You Are My Destiny — Paul Anka" preload="auto" loop></audio>
+  <audio id="bg-music" src="lagu.mp3" data-track="You Are My Destiny — Paul Anka" preload="auto" autoplay loop></audio>
 
   <!-- Lapisan grain film halus via SVG filter (tanpa base64) -->
   <svg class="grain-layer" aria-hidden="true">
@@ -1295,12 +1295,15 @@
             this.masterGain.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.05);
           }
           try {
-            if (on && bgMusic && stageMode !== 'fuse') {
+            if (on && bgMusic) {
               bgMusic.volume = 0.35;
               const p = bgMusic.play();
               if (p && typeof p.catch === 'function') p.catch(() => {});
             }
-            if (!on && bgMusic) bgMusic.pause();
+            if (!on && bgMusic) {
+              bgMusic.pause();
+              removeMusicUnlockListeners();
+            }
           } catch (_) {}
         },
 
@@ -1490,15 +1493,63 @@
         }
       };
 
-      // Putar musik latar opsional (You Are My Destiny — Paul Anka) bila file lagu.mp3 tersedia
+      const MUSIC_UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'];
+      let musicUnlockAttached = false;
+
+      function onFirstGestureStartMusic(e) {
+        if (!soundEnabled) {
+          removeMusicUnlockListeners();
+          return;
+        }
+        if (e && e.target && typeof e.target.closest === 'function' && e.target.closest('#sound-toggle')) {
+          return;
+        }
+        tryStartOptionalMusic();
+      }
+
+      function attachMusicUnlockListeners() {
+        if (musicUnlockAttached) return;
+        musicUnlockAttached = true;
+        MUSIC_UNLOCK_EVENTS.forEach((evt) => {
+          document.addEventListener(evt, onFirstGestureStartMusic, { capture: true, passive: true });
+        });
+      }
+
+      function removeMusicUnlockListeners() {
+        if (!musicUnlockAttached) return;
+        musicUnlockAttached = false;
+        MUSIC_UNLOCK_EVENTS.forEach((evt) => {
+          document.removeEventListener(evt, onFirstGestureStartMusic, { capture: true });
+        });
+      }
+
+      // Putar musik latar otomatis (You Are My Destiny — Paul Anka) bila file lagu.mp3 tersedia
       function tryStartOptionalMusic() {
         if (!bgMusic || !soundEnabled) return;
+        if (!bgMusic.paused) {
+          removeMusicUnlockListeners();
+          return;
+        }
         try {
           bgMusic.volume = 0.35;
           const p = bgMusic.play();
-          if (p && typeof p.catch === 'function') p.catch(() => {});
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              removeMusicUnlockListeners();
+            }).catch((err) => {
+              if (err && err.name === 'NotSupportedError') {
+                removeMusicUnlockListeners();
+              } else if (soundEnabled) {
+                attachMusicUnlockListeners();
+              }
+            });
+          }
         } catch (_) {}
       }
+
+      // Langsung coba putar saat halaman dibuka; jika diblokir browser, putar di sentuhan/klik pertama
+      attachMusicUnlockListeners();
+      tryStartOptionalMusic();
 
       soundToggle.addEventListener('click', () => {
         SoundEngine.init();
